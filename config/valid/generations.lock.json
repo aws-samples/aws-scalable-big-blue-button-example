@@ -1,0 +1,19 @@
+{
+  "description": "Test fixture only (landing B11a): the generations config/valid/*.json may name, read by tools/config-parity.mjs and terraform/tests/config.tftest.hcl instead of generations.lock.json. Only the names and the image sets count here (landing T06b: the Terraform root module plans the slots of both); the hashes are not real (generations.lock.json has the real g1 and, since landing E13, g2).",
+  "generations": {
+    "g1": {
+      "images": "bbb-v4.0.2",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "deployed": false,
+      "lockedAt": "2026-11-13",
+      "note": "test fixture"
+    },
+    "g2": {
+      "images": "bbb-v4.0.2",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "deployed": false,
+      "lockedAt": "2026-11-13",
+      "note": "test fixture"
+    }
+  }
+}

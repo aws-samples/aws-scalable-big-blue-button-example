@@ -1,0 +1,50 @@
+[
+  {
+    "apiVersion": "karpenter.sh/v1",
+    "kind": "NodePool",
+    "metadata": {
+      "name": "${pool}",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "template": {
+        "metadata": {
+          "labels": {
+            "bbb-generation": "${generation}"
+          }
+        },
+        "spec": {
+          "nodeClassRef": {
+            "group": "eks.amazonaws.com",
+            "kind": "NodeClass",
+            "name": "bbb-media"
+          },
+          "requirements": [
+            { "key": "node.kubernetes.io/instance-type", "operator": "In", "values": "${mediaInstanceTypes}" },
+            { "key": "karpenter.sh/capacity-type", "operator": "In", "values": ["on-demand"] },
+            { "key": "topology.kubernetes.io/zone", "operator": "In", "values": ["eu-central-1a", "eu-central-1b"] }
+          ],
+          "taints": [
+            { "key": "bbb-generation", "value": "${generation}", "effect": "NoSchedule" }
+          ],
+          "expireAfter": "${expireAfter}",
+          "terminationGracePeriod": "${terminationGracePeriod}"
+        }
+      },
+      "limits": {
+        "nodes": "${mediaNodeLimit}"
+      },
+      "disruption": {
+        "consolidationPolicy": "WhenEmpty",
+        "consolidateAfter": "60s",
+        "budgets": [
+          { "nodes": "0", "reasons": ["Drifted", "Underutilized"] },
+          { "nodes": "100%", "reasons": ["Empty"] }
+        ]
+      }
+    }
+  }
+]

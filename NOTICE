@@ -1,0 +1,20 @@
+Scalable BigBlueButton on AWS
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+
+This repository is licensed under the MIT No Attribution licence (MIT-0); see LICENSE.
+
+This repository contains no code of BigBlueButton, Greenlight or Scalelite. The deployment fetches their released
+container images (pinned by digest in images.lock.json) and Scalelite's post-publish hook file (pinned by SHA-256).
+The hook file is read at CDK synth or Terraform plan time, both part of the deploy. The deployment installs that
+software into your own AWS account and only configures it. That software keeps its own licence:
+
+- BigBlueButton, licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0)
+  https://github.com/bigbluebutton/bigbluebutton
+  https://github.com/bigbluebutton/docker
+- Greenlight, licensed under the GNU Lesser General Public License v3.0 (LGPL-3.0)
+  https://github.com/bigbluebutton/greenlight
+- Scalelite, licensed under the GNU Affero General Public License v3.0 (AGPL-3.0)
+  https://github.com/blindsidenetworks/scalelite
+
+If you run a deployment, you are responsible for meeting the terms of these licences, including the AGPL-3.0
+terms for Scalelite. README.md, section Licence, lists the further open-source components the deployment installs.

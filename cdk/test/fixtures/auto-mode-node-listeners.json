@@ -1,0 +1,327 @@
+{
+  "description": "The listening sockets of an EKS Auto Mode node (Bottlerocket) that are not the slot pod's own, as measured with the slot pod running (landing F8). measured: every line of netstat -tuln, as proto and local address; node: the lines that belong to the node, with their owner and how the owner is known. Every other measured line is a listener of a slot container; cdk/test/node-ports.test.ts explains each of them from the synthesized configuration and fails on a line nobody explains.",
+  "source": "Proof run PE1e, 2026-12-05T17:57:55Z: kubectl -n bbb-media exec slot-g1-1-984b95c89-57dh2 -c graphql-server -- netstat -tuln (pod with hostNetwork) on node i-07245522cf1ca96ad (c6a.2xlarge, NodePool bbb-g1, eu-central-1a), stage pe1 at main 46776183; owners of 8900 and 8901 read with curl in the same run (reviews landings/PE1e/5-slot.txt and 5-slot-2.txt).",
+  "limits": [
+    "One node, one moment: a port the node opens later, on another Auto Mode version, on a TURN node or with another add-on is not here.",
+    "netstat shows neither the owning process nor IPV6_V6ONLY; a tcp6 or udp6 wildcard is taken as dual-stack (Go and Java bind it so), which conflicts with every IPv4 address.",
+    "Owners marked inferred or unidentified are not read on the node; the collision check holds them as node-held all the same.",
+    "Dynamic port ranges (LiveKit ICE, the recorder, coturn relays) pick a free port per allocation and are not checked against single ports."
+  ],
+  "measured": [
+    "tcp 127.0.0.1:8181",
+    "tcp 127.0.0.1:8080",
+    "tcp 127.0.0.53:53",
+    "tcp 10.7.7.5:6379",
+    "tcp 169.254.170.23:80",
+    "tcp 0.0.0.0:8185",
+    "tcp 0.0.0.0:8093",
+    "tcp 0.0.0.0:8085",
+    "tcp 172.20.0.10:53",
+    "tcp 127.0.0.1:61678",
+    "tcp 127.0.0.1:61679",
+    "tcp 127.0.0.1:20715",
+    "tcp 0.0.0.0:48087",
+    "tcp 0.0.0.0:48082",
+    "tcp 0.0.0.0:48083",
+    "tcp 0.0.0.0:48081",
+    "tcp 127.0.0.1:62350",
+    "tcp 127.0.0.1:62351",
+    "tcp 127.0.0.1:62346",
+    "tcp 10.7.7.32:8378",
+    "tcp 127.0.0.1:10248",
+    "tcp 127.0.0.1:10249",
+    "tcp 127.0.0.1:10256",
+    "tcp 0.0.0.0:8787",
+    "tcp 10.7.7.22:5432",
+    "tcp 127.0.0.54:53",
+    "tcp 127.0.0.1:2703",
+    "tcp 127.0.0.1:2705",
+    "tcp 127.0.0.1:3010",
+    "tcp 127.0.0.1:33917",
+    "tcp 10.7.7.1:7880",
+    "tcp 0.0.0.0:3008",
+    "tcp 127.0.0.1:8900",
+    "tcp 127.0.0.1:8901",
+    "tcp 127.0.0.1:8800",
+    "tcp 127.0.0.1:8801",
+    "tcp 127.0.0.1:9153",
+    "tcp6 :::4318",
+    "tcp6 :::4316",
+    "tcp6 :::4317",
+    "tcp6 :::4315",
+    "tcp6 :::4311",
+    "tcp6 :::8090",
+    "tcp6 ::1:3014",
+    "tcp6 ::1:3016",
+    "tcp6 ::1:3022",
+    "tcp6 ::1:3026",
+    "tcp6 ::1:3024",
+    "tcp6 :::48087",
+    "tcp6 :::2000",
+    "tcp6 :::9809",
+    "tcp6 :::8443",
+    "tcp6 ::1:6759",
+    "tcp6 :::3040",
+    "tcp6 :::10250",
+    "udp 172.20.0.10:53",
+    "udp 127.0.0.54:53",
+    "udp 127.0.0.53:53",
+    "udp 10.20.0.35:68",
+    "udp 127.0.0.1:323",
+    "udp6 :::45703",
+    "udp6 :::38450",
+    "udp6 :::40097",
+    "udp6 :::8443",
+    "udp6 ::1:323",
+    "udp6 fe80::ff:d0ff:fe2e::546",
+    "udp6 :::57947",
+    "udp6 :::42141",
+    "udp6 :::34142",
+    "udp6 :::35198",
+    "udp6 :::35494",
+    "udp6 :::44730",
+    "udp6 :::44739"
+  ],
+  "node": [
+    {
+      "listen": "tcp 127.0.0.1:8900",
+      "owner": "EKS Auto Mode network policy agent, metrics: /metrics answers 200 with awsnodeagent_* series",
+      "evidence": "measured in PE1e (5-slot-2.txt)"
+    },
+    {
+      "listen": "tcp 127.0.0.1:8901",
+      "owner": "EKS Auto Mode network policy agent, health: /healthz answers 200; apps-akka failed to bind 0.0.0.0:8901 (F8)",
+      "evidence": "measured in PE1e (5-slot-2.txt, 5-slot.txt apps-akka log)"
+    },
+    {
+      "listen": "tcp6 :::2000",
+      "owner": "cloudwatch-agent (Container Insights add-on)",
+      "evidence": "attributed in PE1e.md and PRE-PE1e-audit P2-2 b (PE1d/b-agent-ports.txt)"
+    },
+    {
+      "listen": "tcp6 :::4311",
+      "owner": "cloudwatch-agent (Container Insights add-on)",
+      "evidence": "attributed in PE1e.md and PRE-PE1e-audit P2-2 b (PE1d/b-agent-ports.txt)"
+    },
+    {
+      "listen": "tcp6 :::4315",
+      "owner": "cloudwatch-agent (Container Insights add-on)",
+      "evidence": "attributed in PE1e.md and PRE-PE1e-audit P2-2 b (PE1d/b-agent-ports.txt)"
+    },
+    {
+      "listen": "tcp6 :::4316",
+      "owner": "cloudwatch-agent (Container Insights add-on)",
+      "evidence": "attributed in PE1e.md and PRE-PE1e-audit P2-2 b (PE1d/b-agent-ports.txt)"
+    },
+    {
+      "listen": "tcp6 :::4317",
+      "owner": "cloudwatch-agent (Container Insights add-on)",
+      "evidence": "attributed in PE1e.md and PRE-PE1e-audit P2-2 b (PE1d/b-agent-ports.txt)"
+    },
+    {
+      "listen": "tcp6 :::4318",
+      "owner": "cloudwatch-agent (Container Insights add-on)",
+      "evidence": "attributed in PE1e.md and PRE-PE1e-audit P2-2 b (PE1d/b-agent-ports.txt)"
+    },
+    {
+      "listen": "tcp6 :::9809",
+      "owner": "efs-csi-node health port",
+      "evidence": "attributed in PE1e.md and PRE-PE1e-audit P2-2 b"
+    },
+    {
+      "listen": "tcp 169.254.170.23:80",
+      "owner": "EKS Pod Identity Agent",
+      "evidence": "attributed in PRE-PE1e-audit P2-2 b"
+    },
+    {
+      "listen": "tcp 127.0.0.1:2703",
+      "owner": "EKS Pod Identity Agent probe and metrics ports (its defaults)",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.1:2705",
+      "owner": "EKS Pod Identity Agent probe and metrics ports (its defaults)",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.1:10248",
+      "owner": "kubelet healthz and API (Kubernetes defaults)",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp6 :::10250",
+      "owner": "kubelet healthz and API (Kubernetes defaults)",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.1:10249",
+      "owner": "kube-proxy metrics and healthz (Kubernetes defaults)",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.1:10256",
+      "owner": "kube-proxy metrics and healthz (Kubernetes defaults)",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.1:61678",
+      "owner": "VPC CNI ipamd metrics and introspection (its defaults)",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.1:61679",
+      "owner": "VPC CNI ipamd metrics and introspection (its defaults)",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 172.20.0.10:53",
+      "owner": "node-local DNS on the cluster DNS address, with CoreDNS default health 8080, ready 8181 and metrics 9153",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "udp 172.20.0.10:53",
+      "owner": "node-local DNS on the cluster DNS address, with CoreDNS default health 8080, ready 8181 and metrics 9153",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.1:8080",
+      "owner": "node-local DNS on the cluster DNS address, with CoreDNS default health 8080, ready 8181 and metrics 9153",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.1:8181",
+      "owner": "node-local DNS on the cluster DNS address, with CoreDNS default health 8080, ready 8181 and metrics 9153",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.1:9153",
+      "owner": "node-local DNS on the cluster DNS address, with CoreDNS default health 8080, ready 8181 and metrics 9153",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.53:53",
+      "owner": "systemd-resolved stub listeners",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "udp 127.0.0.53:53",
+      "owner": "systemd-resolved stub listeners",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.54:53",
+      "owner": "systemd-resolved stub listeners",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "udp 127.0.0.54:53",
+      "owner": "systemd-resolved stub listeners",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "udp 10.20.0.35:68",
+      "owner": "DHCP clients of the node (address 10.20.0.35; netstat cut the IPv6 address)",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "udp6 fe80::ff:d0ff:fe2e::546",
+      "owner": "DHCP clients of the node (address 10.20.0.35; netstat cut the IPv6 address)",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "udp 127.0.0.1:323",
+      "owner": "chronyd command port",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "udp6 ::1:323",
+      "owner": "chronyd command port",
+      "evidence": "inferred, owner not read on the node"
+    },
+    {
+      "listen": "tcp 127.0.0.1:8800",
+      "owner": "not identified; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "tcp 127.0.0.1:8801",
+      "owner": "not identified; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "tcp 127.0.0.1:20715",
+      "owner": "not identified, possibly chosen at random per start; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "tcp 127.0.0.1:33917",
+      "owner": "not identified, possibly chosen at random per start; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "tcp 127.0.0.1:62346",
+      "owner": "not identified, possibly chosen at random per start; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "tcp 127.0.0.1:62350",
+      "owner": "not identified, possibly chosen at random per start; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "tcp 127.0.0.1:62351",
+      "owner": "not identified, possibly chosen at random per start; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "udp6 :::34142",
+      "owner": "not attributed: node or slot, in the ephemeral port range; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "udp6 :::35198",
+      "owner": "not attributed: node or slot, in the ephemeral port range; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "udp6 :::35494",
+      "owner": "not attributed: node or slot, in the ephemeral port range; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "udp6 :::38450",
+      "owner": "not attributed: node or slot, in the ephemeral port range; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "udp6 :::40097",
+      "owner": "not attributed: node or slot, in the ephemeral port range; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "udp6 :::42141",
+      "owner": "not attributed: node or slot, in the ephemeral port range; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "udp6 :::44730",
+      "owner": "not attributed: node or slot, in the ephemeral port range; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "udp6 :::44739",
+      "owner": "not attributed: node or slot, in the ephemeral port range; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "udp6 :::45703",
+      "owner": "not attributed: node or slot, in the ephemeral port range; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    },
+    {
+      "listen": "udp6 :::57947",
+      "owner": "not attributed: node or slot, in the ephemeral port range; no slot container is configured on these ports",
+      "evidence": "unidentified"
+    }
+  ]
+}

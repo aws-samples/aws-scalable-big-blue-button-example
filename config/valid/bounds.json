@@ -1,0 +1,394 @@
+{
+  "account": "123456789012",
+  "region": "eu-central-1",
+  "domain": "conference.example.com",
+  "hostedZoneId": "Z0123456789EXAMPLE",
+  "adminEmail": "admin@example.com",
+  "retainData": false,
+  "allowedIngressCidrs": [
+    "198.51.0.0/24",
+    "198.51.1.0/24",
+    "198.51.2.0/24",
+    "198.51.3.0/24",
+    "198.51.4.0/24",
+    "198.51.5.0/24",
+    "198.51.6.0/24",
+    "198.51.7.0/24",
+    "198.51.8.0/24",
+    "198.51.9.0/24",
+    "198.51.10.0/24",
+    "198.51.11.0/24",
+    "198.51.12.0/24",
+    "198.51.13.0/24",
+    "198.51.14.0/24",
+    "198.51.15.0/24",
+    "198.51.16.0/24",
+    "198.51.17.0/24",
+    "198.51.18.0/24",
+    "198.51.19.0/24",
+    "198.51.20.0/24",
+    "198.51.21.0/24",
+    "198.51.22.0/24",
+    "198.51.23.0/24",
+    "198.51.24.0/24",
+    "198.51.25.0/24",
+    "198.51.26.0/24",
+    "198.51.27.0/24",
+    "198.51.28.0/24",
+    "198.51.29.0/24"
+  ],
+  "vpcCidr": "10.20.0.0/16",
+  "aurora": {
+    "minCapacity": 0.5,
+    "maxCapacity": 2
+  },
+  "cacheNodeType": "cache.t4g.micro",
+  "backupRetentionDays": 7,
+  "bbb": {
+    "generation": "g1",
+    "instanceType": "c6a.2xlarge",
+    "minHosts": 1,
+    "maxHosts": 3,
+    "warmPool": 1,
+    "recording": true,
+    "recordingRetentionDays": 30,
+    "recordingRetentionMaxPerRun": 100,
+    "recordingsDeleted": false
+  },
+  "turn": {
+    "instanceType": "t3a.small",
+    "hosts": 8,
+    "label": "turn",
+    "relayPorts": {
+      "from": 49152,
+      "to": 49663
+    },
+    "ownHostsMaxEntries": 59
+  },
+  "controller": "lambda",
+  "scaler": {
+    "seatsPerHost": 500,
+    "reserveSeats": 60,
+    "videosPerHostTarget": 60,
+    "cpuTargetPercent": 70,
+    "startTimeoutMin": 20,
+    "scaleInHoldMin": 15,
+    "quietMin": 10,
+    "offlineBrokenMin": 3,
+    "brokenCooldownMin": 30,
+    "drainNotifyHours": 12,
+    "heartbeatIntervalMin": 20,
+    "minHostsSchedule": {
+      "timeZone": "Europe/Berlin",
+      "windows": [
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 0,
+          "toHour": 1,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 1,
+          "toHour": 2,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 2,
+          "toHour": 3,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 3,
+          "toHour": 4,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 4,
+          "toHour": 5,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 5,
+          "toHour": 6,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 6,
+          "toHour": 7,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 7,
+          "toHour": 8,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 8,
+          "toHour": 9,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 9,
+          "toHour": 10,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 10,
+          "toHour": 11,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 11,
+          "toHour": 12,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 12,
+          "toHour": 13,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 13,
+          "toHour": 14,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 14,
+          "toHour": 15,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 15,
+          "toHour": 16,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 16,
+          "toHour": 17,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 17,
+          "toHour": 18,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 18,
+          "toHour": 19,
+          "minHosts": 3
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri",
+            "sat",
+            "sun"
+          ],
+          "fromHour": 19,
+          "toHour": 20,
+          "minHosts": 3
+        }
+      ]
+    }
+  },
+  "maintenance": {
+    "timeZone": "America/Argentina/ComodRivadavia",
+    "windows": [
+      { "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "fromHour": 0, "toHour": 24 },
+      { "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "fromHour": 0, "toHour": 24 },
+      { "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "fromHour": 0, "toHour": 24 },
+      { "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "fromHour": 0, "toHour": 24 },
+      { "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "fromHour": 0, "toHour": 24 },
+      { "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "fromHour": 0, "toHour": 24 },
+      { "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"], "fromHour": 0, "toHour": 24 }
+    ],
+    "hostMaxAgeHours": 720
+  },
+  "alertEmail": "ops@example.com",
+  "greenlight": {
+    "registration": "invite",
+    "recordingDefault": "unpublished"
+  },
+  "cacheAzMode": "cross-az",
+  "waf": false,
+  "albAccessLogs": false,
+  "debugAccess": false,
+  "logRetentionDays": 7,
+  "dockerHubCredentialArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:ecr-pullthroughcache/docker-hub-AbCdEf",
+  "tags": {
+    "owner": "example-team"
+  }
+}

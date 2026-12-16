@@ -1,0 +1,30 @@
+{
+  "$schema": "./eks.lock.schema.json",
+  "description": "The Amazon EKS add-ons of platform eks, pinned by version (eks-design.md section 2.1). EKS installs them from AWS's own registries at deploy time; nothing of them is in the repository. Each version follows the upstream release in source, read on the day in readAt. The EKS documentation lists no add-on versions: only the read-only call aws eks describe-addon-versions --addon-name <name> --kubernetes-version <version> shows that a version exists for a Kubernetes version and for Auto Mode (computeTypes auto) (docs.aws.amazon.com/eks/latest/userguide/addon-compat.html). That call was made on 2026-12-02 at 22:43Z in eu-central-1 (verification of landing E02): each of the three pins exists for Kubernetes 1.36 and 1.37 with computeTypes ec2 and auto. Newer versions existed then: aws-efs-csi-driver v4.0.0-eksbuild.1, aws-secrets-store-csi-driver-provider v3.1.4-eksbuild.2 to eksbuild.4 and v3.2.0-eksbuild.1, amazon-cloudwatch-observability v8.0.1-eksbuild.1; their computeTypes were not read. Since landing E04 the Cluster layer installs none of these add-ons; each comes with the landing that uses it (E05, E09), which reads the call again, chooses the version (the secrets provider's later eksbuild of the same upstream 3.1.4 first) and updates version and readAt.",
+  "addons": {
+    "aws-efs-csi-driver": {
+      "version": "v3.6.0-eksbuild.1",
+      "kubernetesVersions": ["1.36", "1.37"],
+      "licence": "Apache-2.0",
+      "source": "https://github.com/kubernetes-sigs/aws-efs-csi-driver/releases/tag/v3.6.0",
+      "readAt": "2026-12-02",
+      "note": "Greenlight and Scalelite files on EFS (landing E05). v4.0.0 is the newest upstream release; v3.6.0 is the last of major version 3."
+    },
+    "aws-secrets-store-csi-driver-provider": {
+      "version": "v3.1.4-eksbuild.1",
+      "kubernetesVersions": ["1.36", "1.37"],
+      "licence": "Apache-2.0",
+      "source": "https://github.com/aws/secrets-store-csi-driver-provider-aws/releases/tag/3.1.4",
+      "readAt": "2026-12-02",
+      "note": "Secrets Manager values as files and Kubernetes secrets (landing E05). 3.2.0 is the newest upstream release."
+    },
+    "amazon-cloudwatch-observability": {
+      "version": "v8.0.0-eksbuild.1",
+      "kubernetesVersions": ["1.36", "1.37"],
+      "licence": "Apache-2.0",
+      "source": "https://github.com/aws-observability/helm-charts/releases/tag/amazon-cloudwatch-observability-8.0.0",
+      "readAt": "2026-12-02",
+      "note": "Container logs and Container Insights (landing E09). 8.0.1 is the newest upstream release. The licence is the chart's; the CloudWatch agent it installs is MIT."
+    }
+  }
+}

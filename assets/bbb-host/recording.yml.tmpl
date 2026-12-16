@@ -1,0 +1,7 @@
+# recording.offHost: the image's keys; the chain ends after sanity (cdk/README.md, Operations).
+redis_host: redis
+bn_notes_endpoint: http://bbb-shared-notes-server:8787/loopback/api/documents
+playback_host: {{ .Env.DOMAIN }}
+playback_protocol: https
+steps:
+  archive: sanity

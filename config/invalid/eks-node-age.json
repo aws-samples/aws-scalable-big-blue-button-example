@@ -1,0 +1,113 @@
+{
+  "account": "123456789012",
+  "region": "eu-central-1",
+  "domain": "conference.example.com",
+  "hostedZoneId": "Z0123456789EXAMPLE",
+  "adminEmail": "admin@example.com",
+  "retainData": false,
+  "allowedIngressCidrs": [
+    "0.0.0.0/0"
+  ],
+  "vpcCidr": "10.20.0.0/16",
+  "aurora": {
+    "minCapacity": 0.5,
+    "maxCapacity": 2
+  },
+  "cacheNodeType": "cache.t4g.micro",
+  "backupRetentionDays": 7,
+  "bbb": {
+    "generation": "g1",
+    "instanceType": "c6a.2xlarge",
+    "minHosts": 1,
+    "maxHosts": 3,
+    "warmPool": 0,
+    "recording": true,
+    "recordingRetentionDays": 30,
+    "recordingRetentionMaxPerRun": 100,
+    "recordingsDeleted": false
+  },
+  "turn": {
+    "instanceType": "t3a.medium",
+    "hosts": 2,
+    "label": "turn",
+    "relayPorts": {
+      "from": 49152,
+      "to": 49663
+    }
+  },
+  "platform": "eks",
+  "controller": "lambda",
+  "scaler": {
+    "seatsPerHost": 120,
+    "reserveSeats": 60,
+    "videosPerHostTarget": 60,
+    "cpuTargetPercent": 70,
+    "startTimeoutMin": 20,
+    "scaleInHoldMin": 15,
+    "quietMin": 10,
+    "offlineBrokenMin": 3,
+    "brokenCooldownMin": 30,
+    "drainNotifyHours": 12,
+    "heartbeatIntervalMin": 20,
+    "minHostsSchedule": {
+      "timeZone": "Europe/Berlin",
+      "windows": [
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri"
+          ],
+          "fromHour": 7,
+          "toHour": 18,
+          "minHosts": 2
+        }
+      ]
+    }
+  },
+  "maintenance": {
+    "timeZone": "Europe/Berlin",
+    "windows": [
+      {
+        "days": [
+          "mon",
+          "tue",
+          "wed",
+          "thu",
+          "fri",
+          "sat",
+          "sun"
+        ],
+        "fromHour": 2,
+        "toHour": 5
+      }
+    ],
+    "hostMaxAgeHours": 168,
+    "chatMessage": "Wartungshinweis: Dieser Server wird ausgetauscht. Das Meeting läuft weiter und wird nicht beendet. Wenn die Moderation es beendet und neu startet, läuft es auf einem neuen Server. - Maintenance notice: this server is being replaced. The meeting continues and is not ended. If a moderator ends it and starts it again, it runs on a new server."
+  },
+  "eks": {
+    "kubernetesVersion": "1.37",
+    "frontendInstanceTypes": [
+      "c6a.large",
+      "m6a.large"
+    ],
+    "nodeMaxAgeHours": 481,
+    "forcedDrainHours": 1
+  },
+  "alertEmail": "ops@example.com",
+  "greenlight": {
+    "registration": "invite",
+    "recordingDefault": "unpublished"
+  },
+  "cacheAzMode": "cross-az",
+  "waf": false,
+  "albAccessLogs": false,
+  "debugAccess": false,
+  "logRetentionDays": 7,
+  "dockerHubCredentialArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:ecr-pullthroughcache/docker-hub-AbCdEf",
+  "tags": {
+    "owner": "example-team"
+  }
+}

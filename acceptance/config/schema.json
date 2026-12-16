@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "acceptance target, version 2",
+  "description": "One file per deployment under test, acceptance/config/<target>.json, described only by what its operator knows about it (addresses, secret references, security groups), never by the stacks or modules that made it; so the same file serves a stage of the CDK app, of the Terraform form or of another platform. Only example.json is committed. A file without schemaVersion is version 1 (the load generator's first format, L1) and is converted before this schema checks it. Read by acceptance/src/cli.ts, acceptance/src/load/orchestrate.ts and the generator app cdk/bin/loadtest.ts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "greenlight", "bbbApi"],
+  "$defs": {
+    "url": { "type": "string", "pattern": "^https://[a-z0-9.-]+$" },
+    "secretArn": { "description": "complete ARN of a Secrets Manager secret", "type": "string", "pattern": "^arn:aws[a-z-]*:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6}$" },
+    "envName": { "description": "the name of an environment variable; read once, then removed from the environment", "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" },
+    "securityGroupId": { "type": "string", "pattern": "^sg-[0-9a-f]{8,17}$" }
+  },
+  "properties": {
+    "schemaVersion": { "const": 2 },
+    "platform": { "description": "optional, default ecs: switches on the platform checks (ecs: EC2 hosts and ECS services; eks: nodes and pods)", "enum": ["ecs", "eks"] },
+    "greenlight": {
+      "description": "Greenlight's base URL and a Greenlight administrator",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "admin"],
+      "properties": {
+        "url": { "$ref": "#/$defs/url", "description": "like https://conference.example.com" },
+        "admin": {
+          "description": "a Secrets Manager secret with JSON email and password, or two environment variables",
+          "oneOf": [
+            { "type": "object", "additionalProperties": false, "required": ["secretArn"], "properties": { "secretArn": { "$ref": "#/$defs/secretArn" } } },
+            { "type": "object", "additionalProperties": false, "required": ["emailEnv", "passwordEnv"], "properties": { "emailEnv": { "$ref": "#/$defs/envName" }, "passwordEnv": { "$ref": "#/$defs/envName" } } }
+          ]
+        }
+      }
+    },
+    "bbbApi": {
+      "description": "the BigBlueButton API as the clients reach it (Scalelite), without /bigbluebutton/api",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": { "$ref": "#/$defs/url", "description": "like https://scalelite.example.com" },
+        "secret": {
+          "description": "optional: the API secret (a Secrets Manager secret whose value is the secret, or an environment variable); without it the checks that call the API with a checksum are skipped",
+          "oneOf": [
+            { "type": "object", "additionalProperties": false, "required": ["secretArn"], "properties": { "secretArn": { "$ref": "#/$defs/secretArn" } } },
+            { "type": "object", "additionalProperties": false, "required": ["env"], "properties": { "env": { "$ref": "#/$defs/envName" } } }
+          ]
+        }
+      }
+    },
+    "aws": {
+      "description": "optional: the AWS account and region of the deployment; needed for secrets by ARN, the Fargate run and the checks that read AWS",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["account", "region"],
+      "properties": {
+        "account": { "type": "string", "pattern": "^[0-9]{12}$" },
+        "region": { "type": "string", "pattern": "^[a-z]{2}(-[a-z]+)+-[0-9]$" },
+        "kmsKeyArn": { "description": "optional: the customer-managed KMS key of the secrets (absent: the AWS managed key)", "type": "string", "pattern": "^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:key/[0-9a-f-]{36}$" }
+      }
+    },
+    "features": {
+      "description": "optional: functions the deployment has; a check of a function that is false reports skip, not fail",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "recording": { "type": "boolean" },
+        "recordingDefault": { "enum": ["unpublished", "published", "protected"] },
+        "breakout": { "type": "boolean" },
+        "sharedNotes": { "type": "boolean" },
+        "mail": { "type": "boolean" },
+        "officeConversion": { "description": "office files convert (collabora.enabled of the deployment, landing S1-04): PRES-3 runs; absent or false: PRES-3 reports skip", "type": "boolean" }
+      }
+    },
+    "network": {
+      "description": "optional: where the Fargate generator is let in, and what must not answer from outside",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "admit": {
+          "description": "one inbound rule per entry on an existing security group of the deployment, with the generator's prefix list as source; each costs load.maxTasks of the group's rule quota (L-0EA8095F in Service Quotas, read at run time; 60 by default); one entry per group",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["securityGroupId", "protocol", "fromPort", "toPort", "description"],
+            "properties": {
+              "securityGroupId": { "$ref": "#/$defs/securityGroupId" },
+              "protocol": { "enum": ["tcp", "udp"] },
+              "fromPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "toPort": { "description": "at least fromPort", "type": "integer", "minimum": 1, "maximum": 65535 },
+              "description": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[A-Za-z0-9 ._:/()#,@\\[\\]+=&;{}!$*-]+$" }
+            }
+          }
+        },
+        "mustBeClosed": {
+          "description": "host and port pairs that must not answer from outside: NEG-1 probes each with one TCP connect from the generator's outsider task",
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": false, "required": ["host", "port"], "properties": { "host": { "type": "string", "pattern": "^[a-z0-9.-]+$" }, "port": { "type": "integer", "minimum": 1, "maximum": 65535 } } }
+        }
+      }
+    },
+    "hosts": {
+      "description": "optional: how to find the BigBlueButton hosts, for their CPU and count",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ec2Filter": {
+          "description": "EC2 DescribeInstances filters that select the hosts",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "object", "additionalProperties": false, "required": ["name", "values"], "properties": { "name": { "type": "string", "minLength": 1 }, "values": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } } } }
+        },
+        "ecsClusters": {
+          "description": "the ECS clusters of the deployment (platform ecs): PLAT-ECS checks their services and that every host of ec2Filter is registered",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,255}$" }
+        },
+        "mayScaleToZero": {
+          "description": "parts of ECS service names whose desired count may be 0 (services a scaler starts on demand), matched after the cluster prefix bbb-<stage>-: CDK app Generation, Terraform form base-g and meet-g; any other service with desired count 0 fails PLAT-ECS",
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 3 }
+        }
+      }
+    },
+    "scaling": {
+      "description": "optional: the scaler's values, to judge scale-out",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "seatsPerHost": { "type": "integer", "minimum": 1 },
+        "reserveSeats": { "type": "integer", "minimum": 0 },
+        "startTimeoutMin": { "type": "integer", "minimum": 1 },
+        "minHosts": { "description": "the floor of the stage: bbb.minHosts of its configuration, not the window value of bbb.minHostsSchedule", "type": "integer", "minimum": 0 },
+        "stage": { "description": "the Stage dimension of the scaler's CloudWatch metrics (namespace BBB/Cluster, the stage name): SCALE-1 then judges on the scaler's own FreeSeats", "type": "string", "pattern": "^[a-z][a-z0-9-]{0,19}$" }
+      }
+    },
+    "observability": {
+      "description": "optional: the alarms and dashboard a later version checks",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "alarmPrefix": { "type": "string", "minLength": 1 },
+        "alarmCount": { "type": "integer", "minimum": 0 },
+        "dashboard": { "type": "string", "minLength": 1 }
+      }
+    },
+    "load": {
+      "description": "optional: the Fargate generator",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxTasks"],
+      "properties": {
+        "maxTasks": { "description": "generator tasks at once (8 vCPU, 16 GiB, 6 bots each), the size of the prefix list", "type": "integer", "minimum": 1, "maximum": 58 }
+      }
+    }
+  }
+}

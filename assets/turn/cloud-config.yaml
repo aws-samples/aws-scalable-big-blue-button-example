@@ -1,0 +1,19 @@
+#cloud-config
+# Host configuration of a TURN host, written by this project (BIG plan addendum 3.1 and 3.4). No script runs:
+# cloud-init runs one command at every boot and writes the ECS agent's file. The attribute bbb-role=turn is what the
+# TURN daemon service places on. Rendered by cdk/lib/turn-service.ts (Terraform: templatefile) with one value: cluster.
+# Nothing here is secret.
+# The host's own outgoing connections take their source ports from 32768-49151, below every relay port coturn may use
+# (turn.relayPorts starts at 49152 or above, config/schema.json). Linux's default 32768-60999 overlaps the relay ports.
+# bootcmd runs at every boot, before the ECS agent and coturn start; write_files stays the last key, because the
+# host metrics part (assets/host-metrics/cloud-config-part.yaml) continues its list.
+bootcmd:
+  - [sysctl, -w, "net.ipv4.ip_local_port_range=32768 49151"]
+write_files:
+  - path: /etc/ecs/ecs.config
+    permissions: "0644"
+    content: |
+      ECS_CLUSTER=${cluster}
+      ECS_INSTANCE_ATTRIBUTES={"bbb-role":"turn"}
+      ECS_ENABLE_TASK_IAM_ROLE_NETWORK_HOST=true
+      ECS_DISABLE_PRIVILEGED=true

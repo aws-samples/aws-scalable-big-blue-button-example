@@ -1,0 +1,139 @@
+{
+  "description": "Test data of landing F4 (PE1c finding F4): what the pinned Frontend images (images.lock.json) need at start, read from each image without starting it (image configuration from the registry, file owners and modes from docker export, the start scripts read, nothing copied). Per image: the user its configuration names (empty: root) and the uid and gid that name resolves to in the image's /etc/passwd, the users of interest, and the owner (uid, gid; null when the path is absent from the image) and octal mode of each path below. content: the image has files there that the start reads, so an emptyDir on that path must first be filled from the image. Per workload of cdk/lib/frontend-k8s.ts and terraform/modules/frontend/eks.tf: its image, the ports it listens on and the paths it writes. A digest that differs from images.lock.json fails cdk/test/frontend-images.test.ts and terraform/tests/frontend.tftest.hcl until the image is read again (landings/F4.md, audit).",
+  "readAt": "2026-12-05",
+  "images": {
+    "scalelite-nginx": {
+      "ref": "blindsidenetwks/scalelite:v1.8.7-nginx@sha256:fcf85126349e27124998a58e38e24a39148a624862bc46ac2f170968e41f15b0",
+      "user": "",
+      "uid": 0,
+      "gid": 0,
+      "users": { "nginx": [100, 101] },
+      "paths": [
+        { "path": "/etc/nginx/http.d", "owner": [0, 0], "mode": "755", "content": true, "source": "/etc/nginx/start line 32: envsubst <template >/etc/nginx/http.d/scalelite.conf; the templates it reads are in the same directory" },
+        { "path": "/run/nginx", "owner": [100, 101], "mode": "755", "content": false, "source": "nginx --pid-path=/run/nginx/nginx.pid --lock-path=/run/nginx/nginx.lock (strings of /usr/sbin/nginx); the start runs mkdir -p /run/nginx" },
+        { "path": "/var/lib/nginx", "owner": [100, 101], "mode": "750", "content": true, "source": "nginx --prefix=/var/lib/nginx: logs/error.log (symbolic link to /var/log/nginx) is opened before the configuration is read" },
+        { "path": "/var/lib/nginx/tmp", "owner": [100, 101], "mode": "700", "content": false, "source": "nginx --http-client-body-temp-path, --http-proxy-temp-path, --http-fastcgi-temp-path under /var/lib/nginx/tmp, created at start" },
+        { "path": "/var/log/nginx", "owner": [100, 101], "mode": "755", "content": true, "source": "access.log -> /dev/stdout, error.log -> /dev/stderr (nginx.conf access_log, error_log)" },
+        { "path": "/etc/bigbluebutton/nginx", "owner": [0, 0], "mode": "755", "content": true, "source": "the playback includes, read by the init container nginx-includes" },
+        { "path": "/tmp", "owner": [0, 0], "mode": "1777", "content": false, "source": "image root file system" }
+      ]
+    },
+    "scalelite-api": {
+      "ref": "blindsidenetwks/scalelite:v1.8.7-api@sha256:1348a5d8371ce67e8f01bfe7364935235430747b6d99178f17f8e9fd8ee32285",
+      "user": "scalelite:scalelite",
+      "uid": 1000,
+      "gid": 1000,
+      "users": { "scalelite": [1000, 1000] },
+      "paths": [
+        { "path": "/srv/scalelite", "owner": [1000, 1000], "mode": "2755", "content": true, "source": "WorkingDir; bin/start (rake db:create, db:migrate, puma)" },
+        { "path": "/srv/scalelite/tmp", "owner": [1000, 1000], "mode": "755", "content": false, "source": "Rails tmp (bootsnap cache, puma)" },
+        { "path": "/srv/scalelite/log", "owner": [1000, 1000], "mode": "755", "content": false, "source": "Rails log directory" },
+        { "path": "/tmp", "owner": [0, 0], "mode": "1777", "content": false, "source": "image root file system" }
+      ]
+    },
+    "scalelite-poller": {
+      "ref": "blindsidenetwks/scalelite:v1.8.7-poller@sha256:d2b0f99d14c19979ca05f4cd581a8b50570a5da41073df159d9f6347795f0e89",
+      "user": "scalelite:scalelite",
+      "uid": 1000,
+      "gid": 1000,
+      "users": { "scalelite": [1000, 1000] },
+      "paths": [
+        { "path": "/srv/scalelite", "owner": [1000, 1000], "mode": "2755", "content": true, "source": "WorkingDir; bin/start-poller (rake poll)" },
+        { "path": "/srv/scalelite/tmp", "owner": [1000, 1000], "mode": "755", "content": false, "source": "Rails tmp (bootsnap cache)" },
+        { "path": "/srv/scalelite/log", "owner": [1000, 1000], "mode": "755", "content": false, "source": "Rails log directory" },
+        { "path": "/tmp", "owner": [0, 0], "mode": "1777", "content": false, "source": "image root file system" }
+      ]
+    },
+    "scalelite-recording-importer": {
+      "ref": "blindsidenetwks/scalelite:v1.8.7-recording-importer@sha256:fe38f0ce42b4e41efa6df6213018c3673aec9950dff73169aca90c3cb20a7f59",
+      "user": "scalelite:scalelite",
+      "uid": 1000,
+      "gid": 1000,
+      "users": { "scalelite": [1000, 1000] },
+      "paths": [
+        { "path": "/srv/scalelite", "owner": [1000, 1000], "mode": "2755", "content": true, "source": "WorkingDir; bin/start-recording-importer (rake recordings:watch)" },
+        { "path": "/srv/scalelite/tmp", "owner": [1000, 1000], "mode": "755", "content": false, "source": "Rails tmp (bootsnap cache)" },
+        { "path": "/srv/scalelite/log", "owner": [1000, 1000], "mode": "755", "content": false, "source": "Rails log directory" },
+        { "path": "/tmp", "owner": [0, 0], "mode": "1777", "content": false, "source": "image root file system" }
+      ]
+    },
+    "greenlight": {
+      "ref": "bigbluebutton/greenlight:v3.9.1@sha256:ff3284173abdbe036118753d8d738a9b5af1568134ba25a54abb90334a519ed5",
+      "user": "",
+      "uid": 0,
+      "gid": 0,
+      "users": {},
+      "paths": [
+        { "path": "/usr/src/app", "owner": [0, 0], "mode": "755", "content": true, "source": "WorkingDir and RAILS_ROOT" },
+        { "path": "/usr/src/app/tmp", "owner": [0, 0], "mode": "755", "content": false, "source": "bootsnap cache tmp/cache (config/boot.rb), sprockets cache tmp/cache/assets, rails s pid tmp/pids/server.pid" },
+        { "path": "/usr/src/app/log", "owner": [0, 0], "mode": "755", "content": false, "source": "Rails log directory (RAILS_LOG_TO_STDOUT=true logs to stdout; kept writable, not measured)" },
+        { "path": "/usr/src/app/app/assets/builds", "owner": [0, 0], "mode": "755", "content": false, "source": "assets:precompile -> javascript:build (esbuild.mjs outdir app/assets/builds) and css:build (sass -> app/assets/builds/application.css), jsbundling-rails 1.3.1, cssbundling-rails 1.4.3" },
+        { "path": "/usr/src/app/public", "owner": [0, 0], "mode": "755", "content": true, "source": "favicon, icons, robots.txt, audios/notify.mp3 (served with RAILS_SERVE_STATIC_FILES)" },
+        { "path": "/usr/src/app/public/assets", "owner": null, "mode": null, "content": false, "source": "absent in the image; assets:precompile (sprockets 4.2.2) creates it in /usr/src/app/public (0/0 755)" },
+        { "path": "/usr/src/app/storage", "owner": [0, 0], "mode": "755", "content": false, "source": "ActiveStorage service local (config/storage.yml root storage/); the product mounts the EFS access point greenlight here" },
+        { "path": "/tmp", "owner": [0, 0], "mode": "1777", "content": false, "source": "image root file system (yarn falls back to /tmp/.yarn-cache-<uid> when /usr/local/share/.cache/yarn is not writable)" }
+      ]
+    }
+  },
+  "workloads": {
+    "scalelite-api": { "image": "scalelite-api", "listens": [3000], "writes": ["/srv/scalelite/tmp", "/srv/scalelite/log"] },
+    "scalelite-nginx": { "image": "scalelite-nginx", "listens": [80], "writes": ["/etc/nginx/http.d", "/run/nginx", "/var/lib/nginx/tmp"] },
+    "scalelite-poller": { "image": "scalelite-poller", "listens": [], "writes": ["/srv/scalelite/tmp", "/srv/scalelite/log"] },
+    "scalelite-recording-importer": { "image": "scalelite-recording-importer", "listens": [], "writes": ["/srv/scalelite/tmp", "/srv/scalelite/log"] },
+    "greenlight": { "image": "greenlight", "listens": [3000], "writes": ["/usr/src/app/tmp", "/usr/src/app/log", "/usr/src/app/app/assets/builds", "/usr/src/app/public/assets", "/usr/src/app/storage", "/tmp"] },
+    "greenlight-setup": { "image": "greenlight", "listens": [], "writes": ["/usr/src/app/tmp", "/usr/src/app/log", "/usr/src/app/app/assets/builds", "/usr/src/app/public/assets", "/tmp"] }
+  },
+  "env": {
+    "description": "Landing F5 (PE1d finding F5): the environment each workload's start reads, from the same images (landings/F5.md; docker create/cp, not started). apps: the names the application's own code reads (Ruby ENV[...] and ENV.fetch in app/ config/ lib/ bin/ db/, and DATABASE_URL, which ActiveRecord reads itself); scalelite is the same tree in the api, poller and recording-importer images. start: the names its start command reads (the image's start scripts and templates, Greenlight's esbuild.mjs that assets:precompile runs, the setup's own names of automation/src/greenlight-command.ts) with the default the start uses when the variable is unset or empty (null: none). collisions: what Kubernetes service links would set over a name the start reads if a pod had enableServiceLinks true, for the Services the product makes in the pod's namespace (the F5 defect: nginx takes SCALELITE_API_PORT=tcp://<ip>:3000 as the port of proxy_pass).",
+    "apps": {
+      "scalelite": [
+        "BIND", "BUILD_NUMBER", "BUNDLER_VERSION", "BUNDLE_GEMFILE", "CF_KEY_PAIR_ID", "CF_PRIVATE_KEY_B64", "CI",
+        "CLOUDFRONT_URL", "CONNECT_TIMEOUT", "CREATE_EXCLUDE_PARAMS", "DATABASE_URL", "DB_CONNECTION_RETRY_COUNT",
+        "DB_DISABLED", "DEFAULT_CREATE_PARAMS", "DEFAULT_JOIN_PARAMS", "DEFAULT_LOCALE", "DEFAULT_MEETING_TTL",
+        "FSAPI_MAX_DURATION", "FSAPI_PASSWORD", "GET_MEETINGS_API_DISABLED", "GET_RECORDINGS_API_FILTERED",
+        "JOIN_EXCLUDE_PARAMS", "LOADBALANCER_CHECKSUM_ALGORITHM", "LOADBALANCER_SECRET", "LOADBALANCER_SECRETS",
+        "LOAD_JOIN_BUFFER_TIME", "LOAD_MIN_USER_COUNT", "MAX_MEETING_DURATION", "MULTITENANCY_ENABLED",
+        "OVERRIDE_CREATE_PARAMS", "OVERRIDE_JOIN_PARAMS", "PIDFILE", "POLLER_THREADS", "POLLER_WAIT_TIMEOUT", "PORT",
+        "PREPARED_STATEMENT", "PROTECTED_RECORDINGS_ENABLED", "PROTECTED_RECORDINGS_TIMEOUT",
+        "PROTECTED_RECORDINGS_TOKEN_TIMEOUT", "RAILS_ENV", "RAILS_LOG_LEVEL", "RAILS_LOG_TO_STDOUT",
+        "RAILS_MASTER_KEY", "RAILS_MAX_THREADS", "RAILS_MIN_THREADS", "RAILS_SERVE_STATIC_FILES", "RECORDING_DISABLED",
+        "RECORDING_IMPORT_UNPUBLISHED", "RECORDING_PLAYBACK_FORMATS", "RECORDING_PUBLISH_DIR", "RECORDING_SPOOL_DIR",
+        "RECORDING_UNPUBLISH_DIR", "RECORDING_WORK_DIR", "REDIS_NAMESPACE", "REDIS_POOL", "REDIS_URL",
+        "RESPONSE_TIMEOUT", "S3_BUCKET_NAME", "S3_RECORDING", "SECRET_KEY_BASE", "SERVER_HEALTHY_THRESHOLD",
+        "SERVER_ID_IS_HOSTNAME", "SERVER_UNHEALTHY_THRESHOLD", "URL_HOST", "USE_EXTERNAL_VOICE_BRIDGE",
+        "VOICE_BRIDGE_LEN", "VOICE_BRIDGE_MAX", "VOICE_BRIDGE_MIN", "WEB_CONCURRENCY"
+      ],
+      "greenlight": [
+        "AS_MIRROR_PRIMARY", "AS_MIRROR_SECONDARY", "BBB_HEALTH_CHECK_DISABLED", "BIGBLUEBUTTON_ENDPOINT",
+        "BIGBLUEBUTTON_SECRET", "BUNDLER_VERSION", "BUNDLE_GEMFILE", "BYPASS_HOST", "CI", "CLAMAV_CONFIG",
+        "CLAMAV_DAEMONIZE", "CLAMAV_SCANNING", "DATABASE_HEALTH_CHECK_DISABLED", "DATABASE_URL", "DEFAULT_LOCALE",
+        "GCS_BUCKET", "GCS_CLIENT_CERT", "GCS_CLIENT_EMAIL", "GCS_CLIENT_ID", "GCS_PRIVATE_KEY", "GCS_PRIVATE_KEY_ID",
+        "GCS_PROJECT", "GCS_PROJECT_ID", "HCAPTCHA_SECRET_KEY", "HCAPTCHA_SITE_KEY", "LOADBALANCER_ENDPOINT",
+        "LOADBALANCER_ENDPOINT_REU1", "LOADBALANCER_ENDPOINT_RNA1", "LOADBALANCER_ENDPOINT_RNA2",
+        "LOADBALANCER_ENDPOINT_ROC2", "LOADBALANCER_SECRET", "LOADBALANCER_SECRET_REU1", "LOADBALANCER_SECRET_RNA1",
+        "LOADBALANCER_SECRET_RNA2", "LOADBALANCER_SECRET_ROC2", "LOG_LEVEL", "OPENID_CONNECT_CLIENT_ID",
+        "OPENID_CONNECT_CLIENT_SECRET", "OPENID_CONNECT_ISSUER", "OPENID_CONNECT_LOGOUT_PATH",
+        "OPENID_CONNECT_REDIRECT", "OPENID_CONNECT_UID_FIELD", "PIDFILE", "PORT", "RAILS_ENV", "RAILS_LOG_REMOTE_NAME",
+        "RAILS_LOG_REMOTE_PORT", "RAILS_LOG_REMOTE_TAG", "RAILS_MASTER_KEY", "RAILS_MAX_THREADS", "RAILS_MIN_THREADS",
+        "RAILS_SERVE_STATIC_FILES", "REDIS_HEALTH_CHECK_DISABLED", "REDIS_URL", "RELATIVE_URL_ROOT",
+        "S3_ACCESS_KEY_ID", "S3_BUCKET", "S3_ENDPOINT", "S3_FORCE_PATH_STYLE", "S3_REGION", "S3_SECRET_ACCESS_KEY",
+        "SECRET_KEY_BASE", "SERVER_TAG_FALLBACK_MODE", "SERVER_TAG_NAMES", "SERVER_TAG_ROLES", "SESSION_DOMAIN_NAME",
+        "SMTP_AUTH", "SMTP_DOMAIN", "SMTP_HEALTH_CHECK_DISABLED", "SMTP_OPEN_TIMEOUT", "SMTP_PASSWORD", "SMTP_PORT",
+        "SMTP_READ_TIMEOUT", "SMTP_SENDER_EMAIL", "SMTP_SENDER_NAME", "SMTP_SERVER", "SMTP_SSL_VERIFY",
+        "SMTP_STARTTLS", "SMTP_STARTTLS_AUTO", "SMTP_TLS", "SMTP_USERNAME", "URL_HOST",
+        "USE_EMAIL_AS_EXTERNAL_ID_FALLBACK", "VERSION_TAG", "WEB_CONCURRENCY"
+      ]
+    },
+    "workloads": {
+      "scalelite-api": { "app": "scalelite", "start": {} },
+      "scalelite-nginx": { "app": null, "start": { "BEHIND_PROXY": null, "NGINX_BEHIND_PROXY": null, "NGINX_RECORDINGS_ONLY": null, "NGINX_SSL": null, "SCALELITE_API_PORT": "3000", "URL_HOST": null } },
+      "scalelite-poller": { "app": "scalelite", "start": { "POLL_INTERVAL": "60" } },
+      "scalelite-recording-importer": { "app": "scalelite", "start": { "RECORDING_IMPORT_POLL": "true", "RECORDING_IMPORT_POLL_INTERVAL": "60" } },
+      "greenlight": { "app": "greenlight", "start": { "BYPASS_HOST": null, "DATABASE_URL": null, "OMNIAUTH_PATH": null, "PORT": "3000", "RAILS_ENV": null, "REDIS_URL": null, "RELATIVE_URL_ROOT": null, "URL_HOST": null } },
+      "greenlight-setup": { "app": "greenlight", "start": { "ADMIN_EMAIL": null, "ADMIN_PASSWORD": null, "OMNIAUTH_PATH": null, "RELATIVE_URL_ROOT": null, "SITE_SETTINGS": null } }
+    },
+    "collisions": [
+      { "workload": "scalelite-nginx", "variable": "SCALELITE_API_PORT", "service": "scalelite-api" }
+    ]
+  }
+}

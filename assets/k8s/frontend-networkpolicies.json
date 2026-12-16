@@ -1,0 +1,275 @@
+[
+  {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": {
+      "name": "greenlight-from-load-balancers",
+      "namespace": "bbb-frontend",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "podSelector": {
+        "matchLabels": {
+          "app.kubernetes.io/name": "greenlight"
+        }
+      },
+      "policyTypes": [
+        "Ingress"
+      ],
+      "ingress": [
+        {
+          "from": [
+            {
+              "ipBlock": {
+                "cidr": "${vpcCidr}"
+              }
+            }
+          ],
+          "ports": [
+            {
+              "protocol": "TCP",
+              "port": "${appPort}"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": {
+      "name": "scalelite-nginx-from-load-balancers",
+      "namespace": "bbb-frontend",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "podSelector": {
+        "matchLabels": {
+          "app.kubernetes.io/name": "scalelite-nginx"
+        }
+      },
+      "policyTypes": [
+        "Ingress"
+      ],
+      "ingress": [
+        {
+          "from": [
+            {
+              "ipBlock": {
+                "cidr": "${vpcCidr}"
+              }
+            }
+          ],
+          "ports": [
+            {
+              "protocol": "TCP",
+              "port": "${nginxPort}"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": {
+      "name": "scalelite-api-from-nginx",
+      "namespace": "bbb-frontend",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "podSelector": {
+        "matchLabels": {
+          "app.kubernetes.io/name": "scalelite-api"
+        }
+      },
+      "policyTypes": [
+        "Ingress"
+      ],
+      "ingress": [
+        {
+          "from": [
+            {
+              "podSelector": {
+                "matchLabels": {
+                  "app.kubernetes.io/name": "scalelite-nginx"
+                }
+              }
+            }
+          ],
+          "ports": [
+            {
+              "protocol": "TCP",
+              "port": "${appPort}"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": {
+      "name": "scalelite-nginx-to-api",
+      "namespace": "bbb-frontend",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "podSelector": {
+        "matchLabels": {
+          "app.kubernetes.io/name": "scalelite-nginx"
+        }
+      },
+      "policyTypes": [
+        "Egress"
+      ],
+      "egress": [
+        {
+          "to": [
+            {
+              "podSelector": {
+                "matchLabels": {
+                  "app.kubernetes.io/name": "scalelite-api"
+                }
+              }
+            }
+          ],
+          "ports": [
+            {
+              "protocol": "TCP",
+              "port": "${appPort}"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": {
+      "name": "https-out",
+      "namespace": "bbb-frontend",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "podSelector": {},
+      "policyTypes": [
+        "Egress"
+      ],
+      "egress": [
+        {
+          "to": [
+            {
+              "ipBlock": {
+                "cidr": "0.0.0.0/0"
+              }
+            }
+          ],
+          "ports": [
+            {
+              "protocol": "TCP",
+              "port": "${httpsPort}"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": {
+      "name": "data-stores",
+      "namespace": "bbb-frontend",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "podSelector": {},
+      "policyTypes": [
+        "Egress"
+      ],
+      "egress": [
+        {
+          "to": [
+            {
+              "ipBlock": {
+                "cidr": "${vpcCidr}"
+              }
+            }
+          ],
+          "ports": [
+            {
+              "protocol": "TCP",
+              "port": "${postgresPort}"
+            },
+            {
+              "protocol": "TCP",
+              "port": "${valkeyPort}"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": {
+      "name": "greenlight-smtp",
+      "namespace": "bbb-frontend",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "podSelector": {
+        "matchLabels": {
+          "app.kubernetes.io/name": "greenlight"
+        }
+      },
+      "policyTypes": [
+        "Egress"
+      ],
+      "egress": [
+        {
+          "to": [
+            {
+              "ipBlock": {
+                "cidr": "0.0.0.0/0"
+              }
+            }
+          ],
+          "ports": [
+            {
+              "protocol": "TCP",
+              "port": "${smtpPort}"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

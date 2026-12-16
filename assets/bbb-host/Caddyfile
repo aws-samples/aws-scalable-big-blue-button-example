@@ -1,0 +1,22 @@
+# Caddy on a BigBlueButton slot host, written by this project (BIG plan addendum 3.4, owner decision A2).
+# The ALB ends the public TLS with the ACM certificate *.bbb.<domain> and reaches this host with HTTPS on 8443; only
+# the ALB's security group may connect. The ALB sends no SNI and does not check a target's certificate, so Caddy
+# answers every name with a certificate of its own local CA, issued on demand (also for the instance's IP address,
+# which the ALB health check connects to). Measured locally with caddy 2.11: a site address with a host name fails
+# the handshake without SNI. nginx of the BigBlueButton image takes the PROXY protocol on 48081.
+{
+	admin off
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+https://:8443 {
+	tls internal {
+		on_demand
+	}
+	reverse_proxy 10.7.7.34:48081 {
+		transport http {
+			proxy_protocol v1
+		}
+	}
+}

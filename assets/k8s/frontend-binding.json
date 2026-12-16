@@ -1,0 +1,12 @@
+[
+  {
+    "apiVersion": "eks.amazonaws.com/v1",
+    "kind": "TargetGroupBinding",
+    "metadata": { "name": "${name}", "namespace": "bbb-frontend", "labels": { "app.kubernetes.io/name": "${name}", "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": {
+      "serviceRef": { "name": "${service}", "port": "${port}" },
+      "targetGroupARN": "${targetGroupArn}",
+      "targetType": "ip"
+    }
+  }
+]

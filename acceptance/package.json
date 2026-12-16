@@ -1,0 +1,32 @@
+{
+  "name": "scalable-bigbluebutton-acceptance",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT-0",
+  "description": "Acceptance suite and load generator for a deployed BigBlueButton setup: checks every function a participant uses, in tiers (smoke, full, load), and writes a report",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "start": "node src/cli.ts"
+  },
+  "dependencies": {
+    "playwright": "1.65.1"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-auto-scaling": "3.1167.0",
+    "@aws-sdk/client-cloudformation": "3.1167.0",
+    "@aws-sdk/client-cloudwatch": "3.1167.0",
+    "@aws-sdk/client-cloudwatch-logs": "3.1167.0",
+    "@aws-sdk/client-ec2": "3.1167.0",
+    "@aws-sdk/client-ecs": "3.1167.0",
+    "@aws-sdk/client-secrets-manager": "3.1167.0",
+    "@aws-sdk/client-service-quotas": "3.1167.0",
+    "@types/node": "24.19.2",
+    "ajv": "8.20.0",
+    "typescript": "6.0.3"
+  }
+}

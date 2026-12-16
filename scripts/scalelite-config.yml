@@ -1,3 +1,0 @@
-work_dir: /var/bigbluebutton/recording/scalelite
-spool_dir: /mnt/bbb-recordings
-extra_rsync_opts: []

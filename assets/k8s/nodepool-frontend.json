@@ -1,0 +1,38 @@
+[
+  {
+    "apiVersion": "karpenter.sh/v1",
+    "kind": "NodePool",
+    "metadata": {
+      "name": "frontend",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "template": {
+        "spec": {
+          "nodeClassRef": {
+            "group": "eks.amazonaws.com",
+            "kind": "NodeClass",
+            "name": "bbb-frontend"
+          },
+          "requirements": [
+            { "key": "node.kubernetes.io/instance-type", "operator": "In", "values": "${frontendInstanceTypes}" },
+            { "key": "karpenter.sh/capacity-type", "operator": "In", "values": ["on-demand"] },
+            { "key": "topology.kubernetes.io/zone", "operator": "In", "values": ["eu-central-1a", "eu-central-1b"] }
+          ],
+          "expireAfter": "${expireAfter}",
+          "terminationGracePeriod": "1h"
+        }
+      },
+      "disruption": {
+        "consolidationPolicy": "WhenEmptyOrUnderutilized",
+        "consolidateAfter": "300s",
+        "budgets": [
+          { "nodes": "1" }
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,5 @@
+node_modules/
+results/
+config/*.json
+!config/schema.json
+!config/example.json

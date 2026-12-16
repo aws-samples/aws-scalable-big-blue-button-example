@@ -1,0 +1,73 @@
+[
+  {
+    "apiVersion": "eks.amazonaws.com/v1",
+    "kind": "NodeClass",
+    "metadata": {
+      "name": "bbb-turn",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "role": "${nodeRole}",
+      "subnetSelectorTerms": "${publicSubnetTerms}",
+      "securityGroupSelectorTerms": "${turnGroupTerms}",
+      "snatPolicy": "Disabled",
+      "advancedNetworking": {
+        "associatePublicIPAddress": true
+      },
+      "ephemeralStorage": {
+        "size": "${turnVolumeSize}",
+        "kmsKeyID": "${stageKeyArn}"
+      }
+    }
+  },
+  {
+    "apiVersion": "karpenter.sh/v1",
+    "kind": "NodePool",
+    "metadata": {
+      "name": "turn",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "replicas": "${turnHosts}",
+      "template": {
+        "metadata": {
+          "labels": {
+            "bbb-role": "turn"
+          }
+        },
+        "spec": {
+          "nodeClassRef": {
+            "group": "eks.amazonaws.com",
+            "kind": "NodeClass",
+            "name": "bbb-turn"
+          },
+          "requirements": [
+            { "key": "node.kubernetes.io/instance-type", "operator": "In", "values": "${turnInstanceTypes}" },
+            { "key": "karpenter.sh/capacity-type", "operator": "In", "values": ["on-demand"] },
+            { "key": "topology.kubernetes.io/zone", "operator": "In", "values": ["eu-central-1a", "eu-central-1b"] }
+          ],
+          "taints": [
+            { "key": "bbb-role", "value": "turn", "effect": "NoSchedule" }
+          ],
+          "expireAfter": "${expireAfter}",
+          "terminationGracePeriod": "1h"
+        }
+      },
+      "limits": {
+        "nodes": "${turnNodeLimit}"
+      },
+      "disruption": {
+        "consolidateAfter": "0s",
+        "budgets": [
+          { "nodes": "0", "reasons": ["Drifted"] }
+        ]
+      }
+    }
+  }
+]

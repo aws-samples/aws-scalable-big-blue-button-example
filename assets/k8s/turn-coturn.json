@@ -1,0 +1,103 @@
+[
+  {
+    "apiVersion": "v1",
+    "kind": "ServiceAccount",
+    "metadata": { "name": "coturn", "namespace": "bbb-turn", "labels": { "app.kubernetes.io/name": "coturn", "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "automountServiceAccountToken": false
+  },
+  {
+    "apiVersion": "secrets-store.csi.x-k8s.io/v1",
+    "kind": "SecretProviderClass",
+    "metadata": { "name": "coturn", "namespace": "bbb-turn", "labels": { "app.kubernetes.io/name": "coturn", "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": {
+      "provider": "aws",
+      "parameters": { "region": "${region}", "usePodIdentity": "true", "objects": "${secretObjects}" },
+      "secretObjects": [{ "secretName": "coturn", "type": "Opaque", "data": [{ "objectName": "turn", "key": "turn" }] }]
+    }
+  },
+  {
+    "apiVersion": "v1",
+    "kind": "Service",
+    "metadata": { "name": "coturn", "namespace": "bbb-turn", "labels": { "app.kubernetes.io/name": "coturn", "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": {
+      "selector": { "app.kubernetes.io/name": "coturn" },
+      "ports": [
+        { "name": "turn-tcp", "port": "${turnPort}", "targetPort": "${turnPort}", "protocol": "TCP" },
+        { "name": "turn-udp", "port": "${turnPort}", "targetPort": "${turnPort}", "protocol": "UDP" }
+      ]
+    }
+  },
+  {
+    "apiVersion": "policy/v1",
+    "kind": "PodDisruptionBudget",
+    "metadata": { "name": "coturn", "namespace": "bbb-turn", "labels": { "app.kubernetes.io/name": "coturn", "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": { "maxUnavailable": 1, "selector": { "matchLabels": { "app.kubernetes.io/name": "coturn" } } }
+  },
+  {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "metadata": { "name": "coturn", "namespace": "bbb-turn", "labels": { "app.kubernetes.io/name": "coturn", "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": {
+      "replicas": "${turnHosts}",
+      "strategy": { "type": "RollingUpdate", "rollingUpdate": { "maxSurge": 0, "maxUnavailable": 1 } },
+      "selector": { "matchLabels": { "app.kubernetes.io/name": "coturn" } },
+      "template": {
+        "metadata": { "labels": { "app.kubernetes.io/name": "coturn", "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+        "spec": {
+          "hostNetwork": true,
+          "dnsPolicy": "ClusterFirstWithHostNet",
+          "enableServiceLinks": false,
+          "serviceAccountName": "coturn",
+          "automountServiceAccountToken": false,
+          "nodeSelector": { "karpenter.sh/nodepool": "turn" },
+          "tolerations": [{ "key": "bbb-role", "operator": "Equal", "value": "turn", "effect": "NoSchedule" }],
+          "affinity": {
+            "podAntiAffinity": {
+              "requiredDuringSchedulingIgnoredDuringExecution": [
+                { "labelSelector": { "matchLabels": { "app.kubernetes.io/name": "coturn" } }, "topologyKey": "kubernetes.io/hostname" }
+              ]
+            }
+          },
+          "terminationGracePeriodSeconds": "${graceSeconds}",
+          "containers": [
+            {
+              "name": "coturn",
+              "image": "${image}",
+              "command": "${command}",
+              "args": "${args}",
+              "env": [{ "name": "TURN_SECRET", "valueFrom": { "secretKeyRef": { "name": "coturn", "key": "turn" } } }],
+              "ports": [
+                { "name": "turn-tcp", "containerPort": "${turnPort}", "protocol": "TCP" },
+                { "name": "turn-udp", "containerPort": "${turnPort}", "protocol": "UDP" }
+              ],
+              "resources": { "requests": { "memory": "256Mi" } },
+              "securityContext": { "readOnlyRootFilesystem": true, "capabilities": { "drop": ["ALL"], "add": ["NET_BIND_SERVICE"] } },
+              "readinessProbe": { "tcpSocket": { "port": "${turnPort}" }, "periodSeconds": 10, "failureThreshold": 2 },
+              "lifecycle": { "preStop": { "sleep": { "seconds": "${drainSeconds}" } } },
+              "volumeMounts": [
+                { "name": "coturn-state", "mountPath": "/var/lib/coturn" },
+                { "name": "secrets", "mountPath": "/mnt/secrets-store", "readOnly": true }
+              ]
+            }
+          ],
+          "volumes": [
+            { "name": "coturn-state", "emptyDir": { "medium": "Memory", "sizeLimit": "64Mi" } },
+            { "name": "secrets", "csi": { "driver": "secrets-store.csi.k8s.io", "readOnly": true, "volumeAttributes": { "secretProviderClass": "coturn" } } }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "apiVersion": "eks.amazonaws.com/v1",
+    "kind": "TargetGroupBinding",
+    "metadata": { "name": "coturn-tcp", "namespace": "bbb-turn", "labels": { "app.kubernetes.io/name": "coturn", "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": { "serviceRef": { "name": "coturn", "port": "turn-tcp" }, "targetGroupARN": "${tcpTargetGroup}", "targetType": "ip" }
+  },
+  {
+    "apiVersion": "eks.amazonaws.com/v1",
+    "kind": "TargetGroupBinding",
+    "metadata": { "name": "coturn-udp", "namespace": "bbb-turn", "labels": { "app.kubernetes.io/name": "coturn", "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": { "serviceRef": { "name": "coturn", "port": "turn-udp" }, "targetGroupARN": "${udpTargetGroup}", "targetType": "ip" }
+  }
+]

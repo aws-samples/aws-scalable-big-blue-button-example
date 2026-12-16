@@ -1,0 +1,36 @@
+# LiveKit on a BigBlueButton slot host, written by this project (BIG plan addendum 3.3).
+# The API key "bbb" and its secret reach LiveKit only through the environment (LIVEKIT_KEYS, an ECS secret).
+# Signalling listens on a loopback address only; nginx (as host.docker.internal), webrtc-sfu and the recorder reach it there.
+port: 7880
+bind_addresses:
+  - 10.7.7.1
+logging:
+  level: info
+rtc:
+  # Media goes straight to the host's public IPv4 (UDP), never through the ALB; the security group opens this range.
+  port_range_start: 16384
+  port_range_end: 32768
+  # EC2 shows the instance only its private address. The container's start (cdk/lib/bbb-slot-generation.ts,
+  # LIVEKIT_START) reads the public IPv4 from the instance metadata and passes it as --node-ip, so LiveKit asks no STUN
+  # server for it (a warm-pool host gets a new public IPv4 when it starts again, and reads it then). stun_servers is
+  # filled at synth (LIVEKIT_STUN_SERVERS): only Twilio's public STUN server, LiveKit's own first default, which
+  # LiveKit hands to its clients. The browsers replace it with bbb-web's list (/bigbluebutton/api/stuns), so only
+  # LiveKit clients on the host itself, such as the recorder, use it. Our coturn is not in it: its load balancer admits
+  # only allowedIngressCidrs, which leave the hosts out.
+  use_external_ip: false
+  stun_servers: ${stun_servers}
+  # No ICE over TCP: the security group admits TCP only from the ALB. TURN comes later behind its own load balancer.
+  tcp_port: 0
+  allow_tcp_fallback: false
+  interfaces:
+    excludes:
+      - docker0
+      - ecs-bridge
+redis:
+  address: 10.7.7.5:6379
+webhook:
+  api_key: bbb
+  urls:
+    - http://10.7.7.40:3040/livekit-webhook
+room:
+  enable_remote_unmute: true

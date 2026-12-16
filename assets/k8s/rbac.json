@@ -1,0 +1,59 @@
+[
+  {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "ClusterRole",
+    "metadata": { "name": "bbb-scaler-nodes", "labels": { "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "rules": [
+      { "apiGroups": [""], "resources": ["nodes"], "verbs": ["get", "list", "watch"] }
+    ]
+  },
+  {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "ClusterRoleBinding",
+    "metadata": { "name": "bbb-scaler-nodes", "labels": { "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "roleRef": { "apiGroup": "rbac.authorization.k8s.io", "kind": "ClusterRole", "name": "bbb-scaler-nodes" },
+    "subjects": [
+      { "apiGroup": "rbac.authorization.k8s.io", "kind": "Group", "name": "bbb-scaler" },
+      { "apiGroup": "rbac.authorization.k8s.io", "kind": "Group", "name": "bbb-generation-guard" }
+    ]
+  },
+  {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": { "name": "bbb-scaler", "namespace": "bbb-media", "labels": { "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "rules": [
+      { "apiGroups": ["apps"], "resources": ["deployments"], "verbs": ["get", "list", "watch", "patch"] },
+      { "apiGroups": ["apps"], "resources": ["deployments/scale"], "verbs": ["get", "patch"] },
+      { "apiGroups": [""], "resources": ["pods"], "verbs": ["get", "list", "watch", "delete"] },
+      { "apiGroups": [""], "resources": ["configmaps"], "resourceNames": ["bbb-scaler"], "verbs": ["get", "patch"] },
+      { "apiGroups": ["eks.amazonaws.com"], "resources": ["targetgroupbindings"], "verbs": ["get", "list"] }
+    ]
+  },
+  {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "metadata": { "name": "bbb-scaler", "namespace": "bbb-media", "labels": { "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "roleRef": { "apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": "bbb-scaler" },
+    "subjects": [
+      { "apiGroup": "rbac.authorization.k8s.io", "kind": "Group", "name": "bbb-scaler" }
+    ]
+  },
+  {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "Role",
+    "metadata": { "name": "bbb-generation-guard", "namespace": "bbb-media", "labels": { "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "rules": [
+      { "apiGroups": ["apps"], "resources": ["deployments"], "verbs": ["get", "list", "watch"] },
+      { "apiGroups": [""], "resources": ["pods"], "verbs": ["get", "list", "watch"] }
+    ]
+  },
+  {
+    "apiVersion": "rbac.authorization.k8s.io/v1",
+    "kind": "RoleBinding",
+    "metadata": { "name": "bbb-generation-guard", "namespace": "bbb-media", "labels": { "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "roleRef": { "apiGroup": "rbac.authorization.k8s.io", "kind": "Role", "name": "bbb-generation-guard" },
+    "subjects": [
+      { "apiGroup": "rbac.authorization.k8s.io", "kind": "Group", "name": "bbb-generation-guard" }
+    ]
+  }
+]

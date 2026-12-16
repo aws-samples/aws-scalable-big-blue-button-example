@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "eks.lock.schema.json",
+  "title": "Amazon EKS add-ons of the eks platform, pinned by version",
+  "description": "Every Amazon EKS add-on of platform eks, pinned by version. The CDK app (cdk/lib/eks-cluster-stack.ts) and the Terraform form (terraform/modules/config) read the file, accept no other add-on, and refuse a configuration whose eks.kubernetesVersion a pin does not cover; the landings that install an add-on (E05, E09) take its version from here. tools/licence-check.mjs does not read this file, and no tool checks the licence field. Only the keywords terraform/modules/config checks may be used here.",
+  "type": "object",
+  "required": ["addons"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "description": { "type": "string" },
+    "addons": {
+      "description": "The add-ons by their EKS add-on name: EKS_ADDONS of cdk/lib/eks-cluster-stack.ts, no other.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "description": "the EKS add-on name" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["version", "kubernetesVersions", "licence", "source", "readAt"],
+        "additionalProperties": false,
+        "properties": {
+          "version": { "type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+-eksbuild\\.[0-9]+$", "description": "the EKS add-on version, v<upstream version>-eksbuild.<n>" },
+          "kubernetesVersions": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+            "description": "the Kubernetes versions of eks.kubernetesVersion this version is pinned for; the loaders refuse a configuration whose version is not among them"
+          },
+          "licence": { "type": "string", "pattern": "^[A-Za-z0-9.+-]+$", "description": "SPDX identifier of the upstream project's licence" },
+          "source": { "type": "string", "pattern": "^https://", "description": "the upstream release the version follows" },
+          "readAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "the day the version was read" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

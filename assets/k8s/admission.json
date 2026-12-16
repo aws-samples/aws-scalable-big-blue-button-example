@@ -1,0 +1,49 @@
+[
+  {
+    "apiVersion": "admissionregistration.k8s.io/v1",
+    "kind": "ValidatingAdmissionPolicy",
+    "metadata": { "name": "bbb-host-network", "labels": { "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": {
+      "failurePolicy": "Fail",
+      "matchConstraints": {
+        "resourceRules": [
+          { "apiGroups": [""], "apiVersions": ["v1"], "operations": ["CREATE", "UPDATE"], "resources": ["pods", "pods/ephemeralcontainers"] }
+        ]
+      },
+      "validations": [
+        {
+          "expression": "!has(object.spec.hostNetwork) || !object.spec.hostNetwork",
+          "message": "host network only in the namespaces bbb-media and bbb-turn"
+        },
+        {
+          "expression": "!object.spec.containers.exists(c, has(c.securityContext) && has(c.securityContext.capabilities) && has(c.securityContext.capabilities.add) && c.securityContext.capabilities.add.exists(a, a.upperAscii() == 'NET_ADMIN' || a.upperAscii() == 'ALL'))",
+          "message": "NET_ADMIN only in the namespaces bbb-media and bbb-turn"
+        },
+        {
+          "expression": "!has(object.spec.initContainers) || !object.spec.initContainers.exists(c, has(c.securityContext) && has(c.securityContext.capabilities) && has(c.securityContext.capabilities.add) && c.securityContext.capabilities.add.exists(a, a.upperAscii() == 'NET_ADMIN' || a.upperAscii() == 'ALL'))",
+          "message": "NET_ADMIN only in the namespaces bbb-media and bbb-turn"
+        },
+        {
+          "expression": "!has(object.spec.ephemeralContainers) || !object.spec.ephemeralContainers.exists(c, has(c.securityContext) && has(c.securityContext.capabilities) && has(c.securityContext.capabilities.add) && c.securityContext.capabilities.add.exists(a, a.upperAscii() == 'NET_ADMIN' || a.upperAscii() == 'ALL'))",
+          "message": "NET_ADMIN only in the namespaces bbb-media and bbb-turn"
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "admissionregistration.k8s.io/v1",
+    "kind": "ValidatingAdmissionPolicyBinding",
+    "metadata": { "name": "bbb-host-network", "labels": { "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": {
+      "policyName": "bbb-host-network",
+      "validationActions": ["Deny"],
+      "matchResources": {
+        "namespaceSelector": {
+          "matchExpressions": [
+            { "key": "kubernetes.io/metadata.name", "operator": "NotIn", "values": ["bbb-media", "bbb-turn", "kube-system", "amazon-cloudwatch"] }
+          ]
+        }
+      }
+    }
+  }
+]

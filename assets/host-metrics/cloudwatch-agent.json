@@ -1,0 +1,21 @@
+{
+  "agent": {
+    "metrics_collection_interval": 60,
+    "omit_hostname": true,
+    "run_as_user": "cwagent"
+  },
+  "metrics": {
+    "namespace": "BBB/Host",
+    "append_dimensions": {
+      "InstanceId": "${aws:InstanceId}"
+    },
+    "metrics_collected": {
+      "mem": {
+        "measurement": ["mem_used_percent"]
+      },
+      "ethtool": {
+        "metrics_include": ["bw_in_allowance_exceeded", "bw_out_allowance_exceeded", "pps_allowance_exceeded"]
+      }
+    }
+  }
+}

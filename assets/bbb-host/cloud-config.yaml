@@ -1,0 +1,15 @@
+#cloud-config
+# Host configuration of one BigBlueButton slot, written by this project (BIG plan addendum 3.1). No script runs:
+# cloud-init only writes files. The ECS-optimized AMI's agent reads /etc/ecs/ecs.config; the host files below are
+# mounted into the containers (assets/bbb-host/host-files.json). Rendered per slot by cdk/lib/bbb-host.ts (Terraform:
+# templatefile) with three values: cluster, slot and write_files. Nothing here is secret.
+write_files:
+  - path: /etc/ecs/ecs.config
+    permissions: "0644"
+    content: |
+      ECS_CLUSTER=${cluster}
+      ECS_INSTANCE_ATTRIBUTES={"bbb-slot":"${slot}"}
+      ECS_ENABLE_TASK_IAM_ROLE_NETWORK_HOST=true
+      ECS_WARM_POOLS_CHECK=true
+      ECS_DISABLE_PRIVILEGED=true
+${write_files}

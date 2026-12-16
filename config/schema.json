@@ -1,0 +1,358 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "scalable-bigbluebutton deployment configuration",
+  "description": "One file per stage, config/<stage>.json, shared by the CDK app and the Terraform version. Only example.json is committed. Checks a schema cannot express (CIDR host bits, vpcCidr outside 10.7.7.0/24, x86_64 host types, maxHosts >= minHosts, warmPool <= maxHosts, bbb.generation and bbb.retiring in generations.lock.json, bbb.retiring other than bbb.generation, aurora.maxCapacity >= aurora.minCapacity, scaler.minHostsSchedule: a time zone the runtime knows, toHour above fromHour, minHosts <= bbb.maxHosts, maintenance: a time zone the runtime knows, toHour above fromHour, dockerHubCredentialArn, when set, in the configured account and region; eks set exactly with platform eks, and with eks: maintenance set, bbb.warmPool 0, bbb.instanceType, turn.instanceType and eks.frontendInstanceTypes not of size nano, micro or small and not of size medium outside the t family (1 vCPU), eks.frontendInstanceTypes x86_64, eks.nodeMaxAgeHours plus twice eks.forcedDrainHours at most 504) are made by each tool after this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "account", "region", "domain", "hostedZoneId", "adminEmail", "retainData", "allowedIngressCidrs", "vpcCidr",
+    "aurora", "cacheNodeType", "backupRetentionDays", "bbb", "turn", "controller", "scaler", "alertEmail", "greenlight",
+    "cacheAzMode", "waf", "albAccessLogs", "debugAccess", "logRetentionDays", "tags"
+  ],
+  "properties": {
+    "account": {
+      "description": "a 12-digit AWS account id",
+      "type": "string",
+      "pattern": "^[0-9]{12}$"
+    },
+    "region": {
+      "description": "eu-central-1, the only region (data stays there)",
+      "const": "eu-central-1"
+    },
+    "domain": {
+      "description": "the lower-case name of the public Route 53 hosted zone hostedZoneId, like conference.example.com; Greenlight answers on conference.<domain>, Scalelite on scalelite.<domain>, the BigBlueButton hosts on gN-k.bbb.<domain>, and SES sends from this domain; inside the VPC, three private zones named exactly scalelite.<domain>, bbb.<domain> and conference.<domain> send those names to the internal ALB",
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+    },
+    "hostedZoneId": {
+      "description": "a Route 53 hosted zone id like Z0123456789EXAMPLE",
+      "type": "string",
+      "pattern": "^Z[0-9A-Z]{1,31}$"
+    },
+    "adminEmail": {
+      "description": "an email address without * or ? (the address names an SES identity in an IAM policy, where both are wildcards)",
+      "type": "string",
+      "pattern": "^[^@\\s*?]+@[^@\\s*?]+\\.[^@\\s*?]+$"
+    },
+    "retainData": {
+      "description": "true keeps the data stores when the stacks are deleted; false (sandbox, test runs) deletes them",
+      "type": "boolean"
+    },
+    "allowedIngressCidrs": {
+      "description": "IPv4 networks that may reach the world-facing ports (ALB 80 and 443, BigBlueButton media and TURN); [\"0.0.0.0/0\"] opens the product to everyone, narrow it for test runs; at most 30, because each network takes two inbound rules in the security groups of the ALB and of the TURN load balancer, whose quota is 60 inbound rules per group",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 30,
+      "uniqueItems": true,
+      "items": {
+        "description": "an IPv4 CIDR like 203.0.113.0/24",
+        "type": "string",
+        "pattern": "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])/(3[0-2]|[12]?[0-9])$"
+      }
+    },
+    "vpcCidr": {
+      "description": "an IPv4 CIDR from /16 to /22 for the VPC, like 10.20.0.0/16; it must not contain 10.7.7.0/24, the addresses built into the BigBlueButton images",
+      "type": "string",
+      "pattern": "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])/(1[6-9]|2[0-2])$"
+    },
+    "vpcBlockPublicAccessExclusion": {
+      "description": "true creates, with the Network stack, one VPC Block Public Access exclusion in mode allow-bidirectional for each of the two public subnets, never for the data subnets or the whole VPC, so that a deploy finishes in an account whose Block Public Access setting is block-ingress or block-bidirectional; the teardown deletes them with the stack. An exclusion opens a protection rule of the account for these subnets: whoever owns the account decides it. false or absent: no exclusion",
+      "type": "boolean"
+    },
+    "aurora": {
+      "description": "Aurora PostgreSQL Serverless v2, one writer and one reader",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minCapacity", "maxCapacity"],
+      "properties": {
+        "minCapacity": { "description": "fewest Aurora capacity units (ACU) per instance, in steps of 0.5", "type": "number", "minimum": 0.5, "maximum": 256, "multipleOf": 0.5 },
+        "maxCapacity": { "description": "most Aurora capacity units (ACU) per instance, in steps of 0.5, at least minCapacity", "type": "number", "minimum": 1, "maximum": 256, "multipleOf": 0.5 },
+        "passwordRotation": { "description": "optional, default 0: a new value (count up) gives the Greenlight and Scalelite database users new passwords at the next deploy, and their services restart with them", "type": "integer", "minimum": 0, "maximum": 1000000 }
+      }
+    },
+    "cacheNodeType": {
+      "description": "an ElastiCache node type like cache.t4g.micro for each Valkey node",
+      "type": "string",
+      "pattern": "^cache\\.[a-z0-9]+\\.[a-z0-9]+$"
+    },
+    "backupRetentionDays": {
+      "description": "days Aurora and Valkey keep their automatic backups (1 to 35)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 35
+    },
+    "bbb": {
+      "description": "the BigBlueButton hosts",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generation", "instanceType", "minHosts", "maxHosts", "warmPool", "recording", "recordingRetentionDays", "recordingRetentionMaxPerRun"],
+      "properties": {
+        "generation": {
+          "description": "g followed by a number from 1 to 499 without leading zero, like g1: a new BigBlueButton version or host configuration is a new generation; its slots are named gN-1 to gN-maxHosts",
+          "type": "string",
+          "pattern": "^g(?:[1-9]|[1-9][0-9]|[1-4][0-9][0-9])$"
+        },
+        "instanceType": {
+          "description": "an x86_64 EC2 instance type like c6a.2xlarge (the BigBlueButton images are amd64 only)",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.[a-z0-9]+$"
+        },
+        "minHosts": { "description": "fewest hosts (1 sandbox, 2 customer); at least 1, so one host and its volume run (and cost) also while nobody meets", "type": "integer", "minimum": 1 },
+        "maxHosts": { "description": "most hosts, at least minHosts: the number of slots of each generation, at most 8 (two generations side by side must fit one CloudFormation template of 1 MB)", "type": "integer", "minimum": 1, "maximum": 8 },
+        "warmPool": { "description": "stopped hosts kept ready, at most maxHosts", "type": "integer", "minimum": 0 },
+        "recording": { "description": "whether meetings may be recorded", "type": "boolean" },
+        "retiring": {
+          "description": "the generation still deployed beside bbb.generation while its hosts drain (a version change, cdk/README.md, Changing the BigBlueButton version): its slots stay as they are, the scaler starts none of them and releases each host when its meetings have ended. Remove it once the alarm generation-empty reports it empty. Absent: none",
+          "type": "array",
+          "maxItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["generation", "recording"],
+            "properties": {
+              "generation": { "description": "g followed by a number from 1 to 499 without leading zero, like g1: the generation that drains, another than bbb.generation", "type": "string", "pattern": "^g(?:[1-9]|[1-9][0-9]|[1-4][0-9][0-9])$" },
+              "recording": { "description": "the value of bbb.recording this generation was deployed with; it reaches its task definitions, so bbb.recording may change with the generation", "type": "boolean" }
+            }
+          }
+        },
+        "recordingRetentionDays": { "description": "days after a recording's end until the nightly retention run deletes it through Scalelite; the run exists while a generation records or recordingsDeleted is false", "type": "integer", "minimum": 1, "maximum": 3653 },
+        "recordingRetentionMaxPerRun": { "description": "the most recordings one nightly retention run deletes; when more are due, it deletes none and mails alertEmail (a wrong clock or recordingRetentionDays, or a backlog, should be looked at first). 0 deletes nothing and only reports", "type": "integer", "minimum": 0, "maximum": 1000 },
+        "recordingsDeleted": { "description": "set true once no recording is stored any more, after recording is off everywhere (cdk/README.md, Turning recording off: RecordingsStored 0 on two nights in a row); until then Scalelite's recording API, the retention run and the recording files function stay although no generation records, so that the stored recordings stay reachable and are deleted after recordingRetentionDays. No effect while a generation records. Absent: false", "type": "boolean" }
+      }
+    },
+    "turn": {
+      "description": "TURN (coturn) on hosts of its own behind a Network Load Balancer: TURN over TLS on 443 and over UDP on 3478 at <label>.<domain>; hosts 0 means no TURN service of its own, and BigBlueButton then offers the browsers no STUN or TURN server; with TURN hosts, STUN goes to the same name on UDP 3478",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instanceType", "hosts", "label", "relayPorts"],
+      "properties": {
+        "instanceType": {
+          "description": "an EC2 instance type like t3a.small; t3a is burstable (CPU credits, a low baseline network bandwidth), so for a stage with much TURN traffic choose a type with a steady baseline, like c7a.large",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*\\.[a-z0-9]+$"
+        },
+        "hosts": { "description": "number of TURN hosts, at most 8; the Auto Scaling group keeps this many in both zones (one more while new hosts replace them), each with a public IPv4 address and 2 vCPUs of the account's EC2 quota (t3a.small); 2 or more keep TURN up while one host is replaced or fails", "type": "integer", "minimum": 0, "maximum": 8 },
+        "label": {
+          "description": "a lower-case DNS label like turn: TURN answers on <label>.<domain>; not conference, scalelite or bbb, which other parts use",
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+        },
+        "relayPorts": {
+          "description": "the UDP ports coturn relays media on, open to allowedIngressCidrs in one rule per network; each participant holds up to four (two connections, TURN over UDP and over TLS), so by ports 49152 to 65535 (16384 ports, the example) serves about 4096 participants per TURN host and 49152 to 49663 (512 ports) about 128 (estimates); the TURN hosts take their own outgoing source ports from 32768 to 49151, below every relay port (on platform ecs; an EKS Auto Mode TURN node keeps 32768 to 60999, a known limit in cdk/README.md); whether the instance type carries the media (about 1 Mbit/s each way per participant) was not measured",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from", "to"],
+          "properties": {
+            "from": { "description": "first relay port, 49152 or above: the TURN hosts' own source ports end at 49151 (assets/turn/cloud-config.yaml)", "type": "integer", "minimum": 49152, "maximum": 65535 },
+            "to": { "description": "last relay port, at most 65535 and not below from", "type": "integer", "minimum": 49152, "maximum": 65535 }
+          }
+        },
+        "ownHostsMaxEntries": {
+          "description": "size of the customer-managed prefix list bbb-<stage>-own-hosts, which the scaler keeps at the public IPv4 of the running BigBlueButton and TURN hosts (one entry each); with TURN hosts the TURN hosts' UDP egress goes only to it, and with an allowedIngressCidrs that is not 0.0.0.0/0 two inbound rules name it (relay to the BigBlueButton hosts, relay ports of the TURN hosts). A rule that names a prefix list counts with this size against the security group's rule quota (60 inbound and 60 outbound rules per group by default). At most 59: in every stage with TURN hosts the TURN hosts' group has one other outbound rule (TCP 443 to 0.0.0.0/0), and 60 - 1 = 59. The narrowed inbound rules need a higher quota sooner (README.md, Before you start). More than 59 needs a higher quota first and then this maximum raised in this file, the one place that holds it for the CDK app and Terraform (at most the quota minus 1, and at most 100, the most entries one ModifyManagedPrefixList call adds; cdk/README.md, The prefix list of own hosts). Hosts beyond this size stay out of the list and raise the alarm scaler-own-hosts-drift. Absent: 32 (8 + 8 slot hosts during a generation change, up to 9 TURN hosts, and room for replacements)",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 59
+        }
+      }
+    },
+    "platform": {
+      "description": "where the stacks run the containers: ecs, Amazon ECS (BigBlueButton hosts on EC2, Greenlight and Scalelite on ECS); eks, Amazon EKS Auto Mode with the block eks, a preview without office conversion, recording worker and recording retention run (stage proofs PE1e with the CDK app and PE2 to PE2g with the Terraform form ran it on AWS), so the CDK app and Terraform stop on it before any stack unless the preview switch is given (cdk -c eksPreview=true, terraform -var eks_preview=true; documentation/platform-eks.md). Absent: ecs",
+      "enum": ["ecs", "eks"]
+    },
+    "controller": {
+      "description": "where the scaler runs: lambda, a function every minute from EventBridge Scheduler; the only choice, kept as a field so that a config states it",
+      "enum": ["lambda"]
+    },
+    "scaler": {
+      "description": "the scaler, which alone starts and releases BigBlueButton hosts, so that nobody leaves a meeting; it also reads bbb.generation, bbb.minHosts and bbb.maxHosts. Field names match ScalerConfig in automation/src/scaler-types.ts",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seatsPerHost", "reserveSeats", "videosPerHostTarget", "cpuTargetPercent", "startTimeoutMin", "scaleInHoldMin", "quietMin",
+        "offlineBrokenMin", "brokenCooldownMin", "drainNotifyHours", "heartbeatIntervalMin", "minHostsSchedule"
+      ],
+      "properties": {
+        "seatsPerHost": { "description": "participants one host should carry, at most 500; free seats are seatsPerHost minus Scalelite's load, summed over the active hosts, plus seatsPerHost for each host still starting (100 on c6a.2xlarge from load test S1-01c: against the assumed limit of 50 % of one vCPU, the host's PostgreSQL CPU is the first bottleneck, not media; a lecture of 50 passed, one of 100 went over the PostgreSQL limit; small meetings of 105 and 150 participants in total held PostgreSQL near the limit, at about 50 %, and the media check of the 150 run in groups could not be evaluated; by a linear estimate, 70 keeps a lecture under that limit; measure again for another instance type)", "type": "integer", "minimum": 1, "maximum": 500 },
+        "reserveSeats": { "description": "free seats kept ready: fewer in two runs in a row starts a host; more than seatsPerHost plus reserveSeats for scaleInHoldMin cordons one (proposal 60; set again after a load test measures how long a start takes)", "type": "integer", "minimum": 0 },
+        "videosPerHostTarget": { "description": "camera streams per active host above which a host starts, while no host is starting (proposal 60, not measured)", "type": "integer", "minimum": 1 },
+        "cpuTargetPercent": { "description": "average CPU of the active hosts above which a host starts, while no host is starting; the only load signal while Scalelite cannot be reached (proposal 70: BigBlueButton audio suffers above 80 %)", "type": "integer", "minimum": 1, "maximum": 100 },
+        "startTimeoutMin": { "description": "minutes a started host may take until its ALB target is healthy; after that its slot is BROKEN and the next start goes to another zone (proposal 20)", "type": "integer", "minimum": 5, "maximum": 120 },
+        "scaleInHoldMin": { "description": "minutes of surplus before one host is cordoned, counted again after every scaling step (proposal 15, Scalelite's LOAD_JOIN_BUFFER_TIME)", "type": "integer", "minimum": 1, "maximum": 240 },
+        "quietMin": { "description": "minutes a cordoned host must stay without a meeting and without a recording in processing before it is released, so that post_publish can copy the last recording (proposal 10)", "type": "integer", "minimum": 1, "maximum": 120 },
+        "offlineBrokenMin": { "description": "minutes a host may be gone (its own API silent, its ALB target unhealthy, Scalelite not reporting it online) before its slot is BROKEN and released (proposal 3; Scalelite gives up after 2 polls of 60 s)", "type": "integer", "minimum": 2, "maximum": 60 },
+        "brokenCooldownMin": { "description": "minutes a BROKEN slot is skipped before it may start again (proposal 30)", "type": "integer", "minimum": 1, "maximum": 1440 },
+        "drainNotifyHours": { "description": "hours a meeting may run on a host being drained before one notice (host, meetings, hours) goes out; the meeting is never ended", "type": "integer", "minimum": 1, "maximum": 48 },
+        "heartbeatIntervalMin": { "description": "minutes between two lifecycle heartbeats for a host held in Terminating:Wait, below the termination hook's heartbeat timeout of 60 minutes (proposal 20)", "type": "integer", "minimum": 1, "maximum": 50 },
+        "minHostsSchedule": {
+          "description": "times that need more hosts than bbb.minHosts, like weekday office hours",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["timeZone", "windows"],
+          "properties": {
+            "timeZone": { "description": "an IANA time zone name or alias like Europe/Berlin or Europe/Kyiv; the windows' days and hours are read in it", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$", "maxLength": 64 },
+            "windows": {
+              "description": "time windows, each with its own minimum; where windows overlap the highest minimum counts; at most 20, because the scaler function receives the schedule in its environment, which Lambda limits to 4 KB",
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "description": "one time window",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["days", "fromHour", "toHour", "minHosts"],
+                "properties": {
+                  "days": { "description": "weekdays the window applies to", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "description": "a weekday", "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] } },
+                  "fromHour": { "description": "first hour of the window (0 to 23)", "type": "integer", "minimum": 0, "maximum": 23 },
+                  "toHour": { "description": "hour the window ends, not included (1 to 24), above fromHour; a window over midnight is two windows", "type": "integer", "minimum": 1, "maximum": 24 },
+                  "minHosts": { "description": "fewest hosts inside the window, at most bbb.maxHosts", "type": "integer", "minimum": 1 }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "maintenance": {
+      "description": "when and after how long the scaler replaces a BigBlueButton host so that each one runs a recent operating system image: inside a window, a host of bbb.generation at least hostMaxAgeHours old gets a replacement first if the seats need one, is then closed to new meetings and leaves once its meetings have ended; no meeting is ended for it. Absent: no host is replaced for its age",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timeZone", "windows", "hostMaxAgeHours"],
+      "properties": {
+        "timeZone": { "description": "an IANA time zone name or alias like Europe/Berlin; the windows' days and hours are read in it", "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$", "maxLength": 64 },
+        "windows": {
+          "description": "the maintenance windows, 1 to 7 (the scaler function receives them in its environment)",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 7,
+          "items": {
+            "description": "one maintenance window",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["days", "fromHour", "toHour"],
+            "properties": {
+              "days": { "description": "weekdays the window applies to", "type": "array", "minItems": 1, "uniqueItems": true, "items": { "description": "a weekday", "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] } },
+              "fromHour": { "description": "first hour of the window (0 to 23)", "type": "integer", "minimum": 0, "maximum": 23 },
+              "toHour": { "description": "hour the window ends, not included (1 to 24), above fromHour; a window over midnight is two windows", "type": "integer", "minimum": 1, "maximum": 24 }
+            }
+          }
+        },
+        "hostMaxAgeHours": { "description": "hours since a host's first start after which it is replaced in the next window (1 to 720; 168 is a week)", "type": "integer", "minimum": 1, "maximum": 720 },
+        "chatMessage": { "description": "plain text the scaler posts once into the public chat of each meeting on a host it closes for its age: that the meeting runs on, and that ending and starting it again moves it to a new server. 1 to 400 characters without <, >, @, / or a backslash, so that it carries no address, link or markup; it is no secret. Absent: no message", "type": "string", "pattern": "^[^<>@/\\\\]+$", "maxLength": 400 }
+      }
+    },
+    "eks": {
+      "description": "the Amazon EKS Auto Mode cluster, set exactly when platform is eks; with eks, maintenance is required, bbb.warmPool is 0 and no node type is of size nano, micro or small, or medium outside the t family (1 vCPU)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kubernetesVersion", "frontendInstanceTypes", "nodeMaxAgeHours", "forcedDrainHours"],
+      "properties": {
+        "kubernetesVersion": { "description": "the cluster's Kubernetes version; 1.36 or later carries security groups per Pod (owner decision O-5: 1.37)", "enum": ["1.36", "1.37"] },
+        "frontendInstanceTypes": {
+          "description": "the EC2 instance types the node pool of Greenlight and Scalelite may launch, 1 to 5",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "description": "an x86_64 EC2 instance type of size medium or larger, like c6a.large",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*\\.[a-z0-9]+$"
+          }
+        },
+        "nodeMaxAgeHours": { "description": "hours after which Auto Mode replaces a node (24 to 480; owner decision O-9: 432, 360 since landing F16); plus twice forcedDrainHours at most 504, the 21 days Auto Mode lets a node run (expireAfter plus terminationGracePeriod)", "type": "integer", "minimum": 24, "maximum": 480 },
+        "forcedDrainHours": { "description": "hours a node that Auto Mode replaces may still hold its Pods, so their meetings run on, before they are stopped (1 to 96; owner decision O-9: 72). The Pods' grace is this long, and the node's terminationGracePeriod twice as long (landing F16), so that the scaler drains the node through Scalelite before its Pods are deleted; nodeMaxAgeHours plus twice this is at most 504", "type": "integer", "minimum": 1, "maximum": 96 },
+        "adminRoleArn": { "description": "the IAM role of the stage's operators, like arn:aws:iam::123456789012:role/Admin: it gets an access entry with the policy AmazonEKSClusterAdminPolicy on the whole cluster, whose Kubernetes API has only a private endpoint inside the VPC. Absent: no person has access to the Kubernetes API", "type": "string", "pattern": "^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]{1,512}$" }
+      }
+    },
+    "alertEmail": {
+      "description": "an email address for the scaler's notification topic: meetings on a draining host longer than scaler.drainNotifyHours, and the alarms (scaler errors, scaler heartbeat missing, probe errors, a host draining longer than drainNotifyHours). SNS mails a confirmation link first; nothing arrives before it is confirmed",
+      "type": "string",
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+    },
+    "greenlight": {
+      "description": "Greenlight settings",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registration", "recordingDefault"],
+      "properties": {
+        "registration": { "description": "who may create an account", "enum": ["invite", "approval", "open"] },
+        "recordingDefault": { "description": "visibility of a new recording", "enum": ["unpublished", "published", "protected"] },
+        "brandingImage": {
+          "description": "the logo Greenlight shows, an https:// URL or a data:image/ URI of printable ASCII characters without spaces, at most 7000 characters (absent: the demo logo assets/greenlight/demo-logo.svg)",
+          "type": "string",
+          "maxLength": 7000,
+          "pattern": "^(https://|data:image/)[!-~]+$"
+        }
+      }
+    },
+    "cacheAzMode": {
+      "description": "Valkey in one or two Availability Zones",
+      "enum": ["single-az", "cross-az"]
+    },
+    "waf": { "description": "AWS WAF with a rate rule in front of the ALB", "type": "boolean" },
+    "albAccessLogs": {
+      "description": "true writes the public ALB's access logs to an S3 bucket of the stage, kept logRetentionDays days: each request's client IP address and full URL with its query string, so the join URLs of Scalelite and BigBlueButton (participant name, role, checksum) and the tokens of protected recordings; whoever may read the bucket can replay a join URL that has not expired and enter that meeting as that participant; false writes none (no unnecessary personal data)",
+      "type": "boolean"
+    },
+    "debugAccess": {
+      "description": "true turns on, for debugging: ECS Exec (a shell through Session Manager) in every Greenlight and Scalelite container and in every BigBlueButton and coturn container, and the managed policy AmazonSSMManagedInstanceCore on every BigBlueButton slot host and TURN host, which gives a root shell on the host through Session Manager and lets every process on those hosts, the host-network containers included, read every SSM parameter of the account; false turns all of it off, for every stage that serves users",
+      "type": "boolean"
+    },
+    "hostMetrics": {
+      "description": "true installs the Amazon CloudWatch agent on every BigBlueButton slot host and TURN host (from the Amazon Linux 2023 repository, at boot) and lets it send host memory (mem_used_percent) and the ENA allowance counters (ethtool_bw_in_allowance_exceeded, ethtool_bw_out_allowance_exceeded, ethtool_pps_allowance_exceeded) every 60 s to the CloudWatch namespace BBB/Host, dimension InstanceId; the hosts' role may put metrics into that namespace only. These are custom metrics and cost money per metric and host. false or absent: no agent and no such right",
+      "type": "boolean"
+    },
+    "recording": {
+      "description": "where the BigBlueButton recordings are processed (landings S1-06b and S1-06c). Absent: offHost false",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["offHost"],
+      "properties": {
+        "offHost": { "description": "true ends the recording chain of each slot host after archive and sanity and hands each archived recording to the EFS access point /handoff (ready/<id>); one Fargate task per recording (the recording worker, landing S1-06c) processes and publishes it and hands it to Scalelite. A host that runs it needs a new generation or replaced hosts (cdk/README.md, Operations). Not with platform eks, which has no recording worker yet: the config loader refuses true there. false: the whole chain runs on the host, as before", "type": "boolean" },
+        "worker": {
+          "description": "the size of one recording worker task on Fargate; only with offHost true. Absent: cpu 2048, memoryMiB 4096, storageGiB 50 (an estimate, cdk/README.md, Operations)",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["cpu", "memoryMiB", "storageGiB"],
+          "properties": {
+            "cpu": { "description": "CPU units of the task (1024 = 1 vCPU)", "enum": [1024, 2048, 4096] },
+            "memoryMiB": { "description": "memory of the task in MiB, from 2 to 8 times cpu (Fargate)", "type": "integer", "minimum": 2048, "maximum": 30720, "multipleOf": 1024 },
+            "storageGiB": { "description": "ephemeral storage of the task in GiB, where the recording is processed (Fargate: 21 to 200)", "type": "integer", "minimum": 21, "maximum": 200 }
+          }
+        },
+        "handoffHoldMin": { "description": "only with offHost true: the most minutes the scaler waits for the hand-off of a recordable meeting (ready/, queued/, done/ or norecord/ of /handoff), counted from the meeting's end, and keeps a drained host (no meeting, nothing in processing) whose recordable meetings are not all in the hand-off yet, at most that long after it became empty; archive, sanity and the copy run on the host in that time. A meeting created recordable whose recording was never started gets the host's marker norecord/<id> after its archive step. Absent: 60 (an estimate, cdk/README.md, Operations)", "type": "integer", "minimum": 10, "maximum": 720 }
+      }
+    },
+    "collabora": {
+      "description": "the conversion of office files (pptx, docx and the like) that a presenter uploads, by Collabora Online (landing S1-04). Absent: enabled false",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "description": "true runs the collabora/code image of images.lock.json as an internal Fargate service (1 vCPU, 2 GiB per task, about 41 USD a month per task in eu-central-1) behind its own internal load balancer with TLS, reachable only from the BigBlueButton hosts, and lets bbb-web convert office files there. A host that converts needs a new generation or replaced hosts (cdk/README.md, Operations). Read the image's terms of use in cdk/README.md, Office files, first. false: office uploads fail, PDF uploads work as before", "type": "boolean" },
+        "desiredCount": { "description": "only with enabled true: the Collabora tasks that run. Absent: 1", "type": "integer", "minimum": 1, "maximum": 4 }
+      }
+    },
+    "logRetentionDays": {
+      "description": "a retention period CloudWatch Logs accepts, in days",
+      "enum": [1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653]
+    },
+    "dockerHubCredentialArn": {
+      "description": "the full ARN of a Secrets Manager secret whose name starts with ecr-pullthroughcache/ (ECR requires that prefix), in this account and region, holding {\"username\": ..., \"accessToken\": ...} of a Docker Hub account; the ECR pull-through cache rule for Docker Hub reads it. The owner creates the secret before the first deploy; the deployment never creates it or reads its value. Optional: when absent or empty, there is no Docker Hub cache rule (ECR cannot create one without credentials); the Docker Hub images are then pulled anonymously and directly from Docker Hub, pinned by digest, under its anonymous rate limit per IP address, and synth warns. The Docker Official Images (ECR Public) are cached either way",
+      "type": "string",
+      "pattern": "^(?:arn:aws:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:ecr-pullthroughcache/[A-Za-z0-9/_+=.@-]+-[A-Za-z0-9]{6})?$"
+    },
+    "tags": {
+      "description": "tags on every resource; project and stage are set by the tool, owner comes from here",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner"],
+      "properties": {
+        "owner": {
+          "description": "a tag value: letters, digits, spaces and + - = . _ : / @, at most 256 characters",
+          "type": "string",
+          "pattern": "^[\\p{L}\\p{N} +\\-=._:/@]{1,256}$"
+        }
+      }
+    }
+  }
+}

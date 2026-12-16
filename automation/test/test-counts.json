@@ -1,0 +1,48 @@
+{
+  "core": {
+    "test/build.test.ts": { "tests": 3, "skipped": 0, "todo": 0 },
+    "test/db-users.test.ts": { "tests": 16, "skipped": 0, "todo": 0 },
+    "test/decide-handoff.test.ts": { "tests": 26, "skipped": 0, "todo": 0 },
+    "test/decide-properties.test.ts": { "tests": 12, "skipped": 0, "todo": 0 },
+    "test/decide-urgent.test.ts": { "tests": 3, "skipped": 0, "todo": 0 },
+    "test/decide.test.ts": { "tests": 142, "skipped": 0, "todo": 0 },
+    "test/default-presentation.test.ts": { "tests": 12, "skipped": 0, "todo": 0 },
+    "test/generation-guard-eks.test.ts": { "tests": 12, "skipped": 0, "todo": 0 },
+    "test/generation-guard.test.ts": { "tests": 26, "skipped": 0, "todo": 0 },
+    "test/greenlight-command.test.ts": { "tests": 6, "skipped": 0, "todo": 0 },
+    "test/greenlight-setup-eks.test.ts": { "tests": 3, "skipped": 0, "todo": 0 },
+    "test/greenlight-setup.test.ts": { "tests": 9, "skipped": 0, "todo": 0 },
+    "test/iam-wait.test.ts": { "tests": 13, "skipped": 0, "todo": 0 },
+    "test/index.test.ts": { "tests": 1, "skipped": 0, "todo": 0 },
+    "test/k8s.test.ts": { "tests": 25, "skipped": 0, "todo": 0 },
+    "test/lifecycle.test.ts": { "tests": 5, "skipped": 0, "todo": 0 },
+    "test/recording-files.test.ts": { "tests": 9, "skipped": 0, "todo": 0 },
+    "test/recording-handoff.test.ts": { "tests": 53, "skipped": 0, "todo": 0 },
+    "test/recording-worker.test.ts": { "tests": 10, "skipped": 1, "todo": 0 },
+    "test/retention.test.ts": { "tests": 5, "skipped": 0, "todo": 0 },
+    "test/scaler-config.test.ts": { "tests": 5, "skipped": 0, "todo": 0 },
+    "test/smtp-password.test.ts": { "tests": 10, "skipped": 0, "todo": 0 }
+  },
+  "helpers": {
+    "test/db-users.test.ts": { "tests": 16, "skipped": 0, "todo": 0 },
+    "test/default-presentation.test.ts": { "tests": 12, "skipped": 0, "todo": 0 },
+    "test/generation-guard-eks.test.ts": { "tests": 12, "skipped": 0, "todo": 0 },
+    "test/generation-guard.test.ts": { "tests": 26, "skipped": 0, "todo": 0 },
+    "test/greenlight-setup-eks.test.ts": { "tests": 3, "skipped": 0, "todo": 0 },
+    "test/iam-wait.test.ts": { "tests": 13, "skipped": 0, "todo": 0 },
+    "test/k8s.test.ts": { "tests": 25, "skipped": 0, "todo": 0 }
+  },
+  "scaler": {
+    "test/scaler/api-clients.test.ts": { "tests": 13, "skipped": 0, "todo": 0 },
+    "test/scaler/bundle.test.ts": { "tests": 3, "skipped": 0, "todo": 0 },
+    "test/scaler/eks-sim.test.ts": { "tests": 12, "skipped": 0, "todo": 0 },
+    "test/scaler/kube.test.ts": { "tests": 13, "skipped": 0, "todo": 0 },
+    "test/scaler/observe-act.test.ts": { "tests": 32, "skipped": 0, "todo": 0 },
+    "test/scaler/own-hosts.test.ts": { "tests": 9, "skipped": 0, "todo": 0 },
+    "test/scaler/probe.test.ts": { "tests": 15, "skipped": 0, "todo": 0 },
+    "test/scaler/recording-files.test.ts": { "tests": 11, "skipped": 0, "todo": 0 },
+    "test/scaler/recording-handoff.test.ts": { "tests": 23, "skipped": 0, "todo": 0 },
+    "test/scaler/retention.test.ts": { "tests": 22, "skipped": 0, "todo": 0 },
+    "test/scaler/scaler-sim.test.ts": { "tests": 29, "skipped": 0, "todo": 0 }
+  }
+}

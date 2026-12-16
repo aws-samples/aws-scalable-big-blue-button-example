@@ -1,0 +1,23 @@
+# graphql-middleware's override file on a BigBlueButton slot host, written by this project (FIX9).
+# The middleware reads /usr/share/bbb-graphql-middleware/config.yml of its image, then this file, and merges this
+# file's keys over it (config/Config.go of bigbluebutton v4.0.2: mergo.Merge with WithOverride); a key absent here
+# keeps the image's value. Mounted at /etc/bigbluebutton/bbb-graphql-middleware.yml, it hides the image's own
+# override file, so it also names the addresses on lo where the middleware listens and finds its peers (LOOPBACK in
+# cdk/lib/bbb-host.ts); the image's defaults name 127.0.0.1, where none of them listens.
+#
+# FATAL, not the image's INFO: a browser connection's logger carries the field sessionToken (websrv/connhandler.go),
+# so its info, warning and error lines write the token, which lets its holder act as that participant. WARN (FIX9)
+# left 70 error lines "user not authorized" with it on stage PE2e (F3). FATAL keeps only the lines the process ends with.
+log_level: FATAL
+server:
+  listen_host: 10.7.7.32
+redis:
+  host: 10.7.7.5
+hasura:
+  url: ws://10.7.7.34:8185/v1/graphql
+graphql-actions:
+  url: http://10.7.7.30:8093
+auth_hook:
+  url: http://10.7.7.2:8090/bigbluebutton/connection/checkGraphqlAuthorization
+session_vars_hook:
+  url: http://10.7.7.15:8901/userInfo

@@ -1,0 +1,8 @@
+# No access log on the BigBlueButton host (landing FIX2, BH1-01): request lines carry join URLs and API checksums.
+# Mounted twice (host-files.json): at http level (conf.d) and in default.conf's server block (bbb/*.nginx); "off"
+# cancels every access_log of its level. The error log of both levels goes to stderr at crit (landing FIX6, proof run
+# P3b): a failed proxy request is logged at error with its request line, so the API calls that reach the host before
+# bbb-web is up wrote their checksums. Trade-off: upstream and client errors (error, warn) are no longer logged; nginx's
+# own start and configuration messages still go to the image's main error log.
+access_log off;
+error_log stderr crit;

@@ -1,0 +1,36 @@
+{
+  "name": "scalable-bigbluebutton-automation",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT-0",
+  "description": "Deploy helpers and the scaler decision core of the BigBlueButton deployment, built to one Lambda zip that the CDK app and the Terraform version both deploy",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "TEST_COUNTS_RUN=core node --test --test-timeout=120000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../tools/test-counts.mjs --test-reporter-destination=stderr --experimental-test-coverage --test-coverage-include=src/decide.ts --test-coverage-include=src/scaler-types.ts --test-coverage-include=src/retention.ts --test-coverage-include=src/recording-files.ts --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=97 \"test/*.test.ts\" && TEST_COUNTS_RUN=scaler node --test --test-timeout=120000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../tools/test-counts.mjs --test-reporter-destination=stderr --experimental-test-coverage --test-coverage-include=src/observe.ts --test-coverage-include=src/act.ts --test-coverage-include=src/bbb.ts --test-coverage-include=src/scalelite.ts --test-coverage-include=src/probe.ts --test-coverage-include=src/prefix-list.ts --test-coverage-include=src/recording-handoff.ts --test-coverage-include=\"src/handlers/*.ts\" --test-coverage-include=src/observe-eks.ts --test-coverage-include=src/act-eks.ts --test-coverage-include=src/kube.ts --test-coverage-lines=99 --test-coverage-functions=98 --test-coverage-branches=93 \"test/scaler/*.test.ts\" && TEST_COUNTS_RUN=helpers node --test --test-timeout=120000 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=../tools/test-counts.mjs --test-reporter-destination=stderr --experimental-test-coverage --test-coverage-include=src/db-users.ts --test-coverage-include=src/generation-guard.ts --test-coverage-include=src/default-presentation.ts --test-coverage-include=src/k8s.ts --test-coverage-include=src/k8s-apply.ts --test-coverage-include=src/greenlight-setup-eks.ts --test-coverage-include=src/iam-wait.ts --test-coverage-lines=100 --test-coverage-functions=100 --test-coverage-branches=95 test/db-users.test.ts test/generation-guard.test.ts test/generation-guard-eks.test.ts test/default-presentation.test.ts test/k8s.test.ts test/greenlight-setup-eks.test.ts test/iam-wait.test.ts",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-auto-scaling": "3.1167.0",
+    "@aws-sdk/client-cloudformation": "3.1167.0",
+    "@aws-sdk/client-cloudwatch": "3.1167.0",
+    "@aws-sdk/client-ec2": "3.1167.0",
+    "@aws-sdk/client-ecs": "3.1167.0",
+    "@aws-sdk/client-elastic-load-balancing-v2": "3.1167.0",
+    "@aws-sdk/client-iam": "3.1167.0",
+    "@aws-sdk/client-lambda": "3.1167.0",
+    "@aws-sdk/client-rds-data": "3.1167.0",
+    "@aws-sdk/client-secrets-manager": "3.1167.0",
+    "@aws-sdk/client-sns": "3.1167.0",
+    "@aws-sdk/client-sqs": "3.1167.0",
+    "@smithy/signature-v4": "5.7.5"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}

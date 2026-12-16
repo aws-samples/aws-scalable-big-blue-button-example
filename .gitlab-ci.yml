@@ -1,0 +1,195 @@
+# Checks for every push and merge request. No job needs AWS access or credentials.
+# Tool versions are pinned because new versions bring new rules.
+#
+# The secrets scan is mandatory: checkov exit 0, and every accepted hit carries an inline
+# `checkov:skip=<id>:<reason>` comment. A red job is a regression, fixed before anything else lands.
+# The CloudFormation line of 7.0.0-rc.5 and its jobs are gone; tag v7.0.0-rc.5 keeps them.
+
+default:
+  image: python:3.12.16-trixie@sha256:271e78638e5d4e8aeeeb4c1e72cb40c56be3add83a92eaa99b7aab83955121c0
+
+stages:
+  - check
+
+secrets:
+  stage: check
+  script:
+    - pip install --no-cache-dir checkov==3.3.16
+    - checkov -d . --framework secrets --compact --quiet
+
+# Deploy helpers and the scaler's decision core (automation/): type check, unit tests with fake
+# AWS SDK clients (no AWS call), the decision table and seeded random-state invariants of decide(), the schema-to-type
+# check of config/schema.json, the Greenlight setup code under Ruby against stand-ins, and the build of the one zip the
+# CDK app and the Terraform form deploy. npm test fails below 100 % lines and functions and 97 % branches of decide.ts,
+# scaler-types.ts, retention.ts and recording-files.ts; for the scaler's observe/act/probe/API code and handlers
+# (test/scaler/, with the end-to-end simulation), below 99 % lines, 98 % functions and 93 % branches; and for
+# db-users.ts and generation-guard.ts, below 100 % lines and functions and 95 % branches.
+automation:
+  stage: check
+  image: node:24.21.0-trixie@sha256:1278a37eb510ec1606fba0e80f554bcc941ae0b44f35ae373c4822ae7717c64d
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ruby
+    - cd automation
+    - npm ci
+    - npm run typecheck
+    - npm test
+    - npm run build
+  artifacts:
+    paths:
+      - automation/dist/
+    expire_in: 1 week
+
+# Acceptance suite and load generator (acceptance/): type check and unit tests (target schema and conversion, secrets,
+# redaction, report, the checks against fakes, the load plan). No browser is installed and no stage is called here.
+acceptance:
+  stage: check
+  image: node:24.21.0-trixie@sha256:1278a37eb510ec1606fba0e80f554bcc941ae0b44f35ae373c4822ae7717c64d
+  script:
+    - cd acceptance
+    - npm ci
+    - npm run typecheck
+    - npm test
+
+# CDK app: type check, unit tests, synth with the example config.
+# Synth makes no AWS call and no lookup; cdk-nag AwsSolutionsChecks stops it on a finding.
+# It deploys the helpers from the automation job's zip.
+cdk:
+  stage: check
+  image: node:24.21.0-trixie@sha256:1278a37eb510ec1606fba0e80f554bcc941ae0b44f35ae373c4822ae7717c64d
+  needs: [automation]
+  variables:
+    CDK_DISABLE_CLI_TELEMETRY: "true"
+  script:
+    - cd cdk
+    - npm ci
+    - npx tsc --noEmit
+    - npx jest --ci
+    - npx cdk synth -c config=example --quiet --no-notices
+    # The load generator, an app of its own (never in the product's deploy), with the example target.
+    - npx cdk synth -a "npx tsx bin/loadtest.ts" -o cdk.out.loadtest -c target=example --quiet --no-notices
+  artifacts:
+    paths:
+      - cdk/cdk.out/
+      - cdk/cdk.out.loadtest/
+    expire_in: 1 week
+
+# cfn-lint and checkov on the templates the cdk job synthesized (the product and the load generator).
+templates:
+  stage: check
+  needs: [cdk]
+  script:
+    - pip install --no-cache-dir cfn-lint==1.46.0 checkov==3.3.16
+    # Fails if the artifact holds no template, so a broken synth cannot pass silently.
+    - ls cdk/cdk.out/*.template.json cdk/cdk.out.loadtest/*.template.json
+    - cfn-lint --format parseable cdk/cdk.out/*.template.json cdk/cdk.out.loadtest/*.template.json
+    - checkov -d cdk/cdk.out --framework cloudformation --compact --quiet
+    - checkov -d cdk/cdk.out.loadtest --framework cloudformation --compact --quiet
+
+# The licence rule: no upstream code in the repository, every image pinned by digest.
+# --require-upstream makes a failed fetch of the pinned upstream states a finding instead of a skip.
+licence:
+  stage: check
+  image: node:24.21.0-trixie@sha256:1278a37eb510ec1606fba0e80f554bcc941ae0b44f35ae373c4822ae7717c64d
+  needs: [cdk]
+  script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    # Fails if the artifact holds no template, so rule 4 cannot pass on an empty cdk.out.
+    - ls cdk/cdk.out/*.template.json
+    - node tools/licence-check.mjs --require-upstream
+    - node --test 'tools/test/*.test.mjs'
+
+# Every cloud-config the cdk job wrote into a launch template passes cloud-init's own
+# schema check, in the cloud-init Amazon Linux 2023 ships (22.2.2), and a mutant of it fails. The job runs in that
+# image itself, from ECR Public by digest (no Docker Hub pull, no Docker in the runner); the image is pinned in
+# tools/cloud-config-check.mjs as well, and tools/test/cloud-config-check.test.mjs keeps both equal.
+cloud-config:
+  stage: check
+  image: public.ecr.aws/amazonlinux/amazonlinux:2023@sha256:3f09d02367148ef8086b8dc7ce098d16b21da58bbfe1e1167da25a17df8f0e51
+  needs: [cdk]
+  script:
+    - dnf install -y -q cloud-init nodejs22
+    - cloud-init --version
+    - node-22 tools/cloud-config-check.mjs cdk/cdk.out
+
+# The Terraform form: fmt, validate, terraform test, tflint and checkov with framework terraform. No AWS call
+# and no credentials: init runs without a backend and downloads only the providers of terraform/.terraform.lock.hcl
+# (refused if it would change the lock file); every plan runs inside terraform test under a mock provider.
+# Terraform, tflint and tflint's AWS rules come from their releases, checked against the SHA-256 pinned here (copied
+# from each release's checksum file). Config parity: the CDK loader (cdk/lib/config.ts) and terraform/modules/config
+# accept and refuse the same files of config/, word for word (tools/config-parity.mjs; needs cdk/node_modules).
+terraform:
+  stage: check
+  image: node:24.21.0-trixie@sha256:1278a37eb510ec1606fba0e80f554bcc941ae0b44f35ae373c4822ae7717c64d
+  variables:
+    TERRAFORM_VERSION: "1.17.2"
+    TERRAFORM_SHA256: "e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b"
+    TFLINT_VERSION: "0.66.0"
+    TFLINT_SHA256: "22be11cadc25cd02401e94c0ccc91aa63467debb8485c2a755d98f4c0a9d1e2e"
+    TFLINT_AWS_VERSION: "0.50.0"
+    TFLINT_AWS_SHA256: "cdd433fdbc0929e7b9f9709dd9e72237fdfe1fc235674445c284b1e4b94a5c26"
+    TFLINT_PLUGIN_DIR: /opt/tflint-plugins
+    TF_IN_AUTOMATION: "true"
+    CHECKPOINT_DISABLE: "1"
+  script:
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends python3-venv
+    - curl -fsSL -o /tmp/terraform.zip "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+    - echo "${TERRAFORM_SHA256}  /tmp/terraform.zip" | sha256sum -c -
+    - curl -fsSL -o /tmp/tflint.zip "https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}/tflint_linux_amd64.zip"
+    - echo "${TFLINT_SHA256}  /tmp/tflint.zip" | sha256sum -c -
+    - curl -fsSL -o /tmp/tflint-aws.zip "https://github.com/terraform-linters/tflint-ruleset-aws/releases/download/v${TFLINT_AWS_VERSION}/tflint-ruleset-aws_linux_amd64.zip"
+    - echo "${TFLINT_AWS_SHA256}  /tmp/tflint-aws.zip" | sha256sum -c -
+    - unzip -q -d /usr/local/bin /tmp/terraform.zip terraform
+    - unzip -q -d /usr/local/bin /tmp/tflint.zip tflint
+    - mkdir -p "${TFLINT_PLUGIN_DIR}/github.com/terraform-linters/tflint-ruleset-aws/${TFLINT_AWS_VERSION}"
+    - unzip -q -d "${TFLINT_PLUGIN_DIR}/github.com/terraform-linters/tflint-ruleset-aws/${TFLINT_AWS_VERSION}" /tmp/tflint-aws.zip tflint-ruleset-aws
+    - python3 -m venv /opt/checkov && /opt/checkov/bin/pip install --no-cache-dir checkov==3.3.16
+    - terraform version
+    - tflint --version --config="$CI_PROJECT_DIR/terraform/.tflint.hcl"
+    # The generation guard's function is the automation build (automation/dist/automation.zip), which
+    # modules/media hashes at validate and plan, as the CDK app takes it at synth.
+    - npm --prefix automation ci --no-audit --no-fund && npm --prefix automation run build
+    # fmt, init and validate: both root modules (terraform/ and terraform/bootstrap/)
+    - terraform -chdir=terraform fmt -check -recursive
+    - terraform -chdir=terraform init -backend=false -input=false -lockfile=readonly
+    - terraform -chdir=terraform validate
+    - terraform -chdir=terraform/bootstrap init -backend=false -input=false -lockfile=readonly
+    - terraform -chdir=terraform/bootstrap validate
+    # terraform test: the configuration checks on every file of config/valid and config/invalid, the state bucket's protections
+    - terraform -chdir=terraform test
+    - terraform -chdir=terraform/bootstrap test
+    # tflint over every directory, AWS rules without deep checking
+    - tflint --chdir=terraform --recursive --config="$CI_PROJECT_DIR/terraform/.tflint.hcl"
+    # checkov for Terraform: exit 0, every accepted finding with an inline skip and its reason (terraform/ holds bootstrap/)
+    - /opt/checkov/bin/checkov -d terraform --framework terraform --compact --quiet
+    - npm --prefix cdk ci
+    - node tools/config-parity.mjs
+
+# Layer parity: the CDK templates of Network, Data, Registry,
+# Cluster, Frontend, Media and Scaler from the cdk job and the Terraform modules of the same names, both reduced to the same facts (resources by
+# type, CIDRs, ports and sources of every rule, encryption and keys, retention, deletion protection, force_ssl, Data
+# API, Multi-AZ, subnets, tags, no stored secret value; repositories, cache rules, creation templates, image references
+# by digest and pull rights), must be equal (tools/parity-check.mjs); Registry also without dockerHubCredentialArn
+# (config/valid/no-docker-arn.json), built in-process from cdk/lib (needs cdk/node_modules). Terraform works on a copy
+# of terraform/: terraform test under the mock provider for the state, and a plan with the real provider, fixed invalid
+# keys and every endpoint at 127.0.0.1:9, which fails on any AWS call. Terraform as in job terraform, same version and
+# SHA-256.
+parity:
+  stage: check
+  image: node:24.21.0-trixie@sha256:1278a37eb510ec1606fba0e80f554bcc941ae0b44f35ae373c4822ae7717c64d
+  needs: [cdk]
+  variables:
+    TERRAFORM_VERSION: "1.17.2"
+    TERRAFORM_SHA256: "e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b"
+    TF_IN_AUTOMATION: "true"
+    CHECKPOINT_DISABLE: "1"
+  script:
+    - curl -fsSL -o /tmp/terraform.zip "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+    - echo "${TERRAFORM_SHA256}  /tmp/terraform.zip" | sha256sum -c -
+    - unzip -q -d /usr/local/bin /tmp/terraform.zip terraform
+    - terraform version
+    # Fails if the artifact holds no template, so the check cannot pass on an empty cdk.out.
+    - ls cdk/cdk.out/Bbb-example-Network.template.json cdk/cdk.out/Bbb-example-Data.template.json cdk/cdk.out/Bbb-example-Registry.template.json cdk/cdk.out/Bbb-example-Cluster.template.json cdk/cdk.out/Bbb-example-Frontend.template.json cdk/cdk.out/Bbb-example-Media.template.json cdk/cdk.out/Bbb-example-Scaler.template.json
+    - npm --prefix cdk ci
+    # The automation build for the generation guard of modules/media (the cdk job's artifact holds only cdk.out).
+    - npm --prefix automation ci --no-audit --no-fund && npm --prefix automation run build
+    - node tools/parity-check.mjs

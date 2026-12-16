@@ -1,0 +1,112 @@
+{
+  "account": "123456789012",
+  "region": "eu-central-1",
+  "domain": "conference.example.com",
+  "hostedZoneId": "Z0123456789EXAMPLE",
+  "adminEmail": "admin@example.com",
+  "retainData": false,
+  "allowedIngressCidrs": [
+    "203.0.0.0/24",
+    "203.0.1.0/24",
+    "203.0.2.0/24",
+    "203.0.3.0/24",
+    "203.0.4.0/24",
+    "203.0.5.0/24",
+    "203.0.6.0/24",
+    "203.0.7.0/24",
+    "203.0.8.0/24",
+    "203.0.9.0/24",
+    "203.0.10.0/24",
+    "203.0.11.0/24",
+    "203.0.12.0/24",
+    "203.0.13.0/24",
+    "203.0.14.0/24",
+    "203.0.15.0/24",
+    "203.0.16.0/24",
+    "203.0.17.0/24",
+    "203.0.18.0/24",
+    "203.0.19.0/24",
+    "203.0.20.0/24",
+    "203.0.21.0/24",
+    "203.0.22.0/24",
+    "203.0.23.0/24",
+    "203.0.24.0/24",
+    "203.0.25.0/24",
+    "203.0.26.0/24",
+    "203.0.27.0/24",
+    "203.0.28.0/24",
+    "203.0.29.0/24",
+    "203.0.30.0/24"
+  ],
+  "vpcCidr": "10.20.0.0/16",
+  "aurora": {
+    "minCapacity": 0.5,
+    "maxCapacity": 2
+  },
+  "cacheNodeType": "cache.t4g.micro",
+  "backupRetentionDays": 7,
+  "bbb": {
+    "generation": "g1",
+    "instanceType": "c6a.2xlarge",
+    "minHosts": 1,
+    "maxHosts": 3,
+    "warmPool": 1,
+    "recording": true,
+    "recordingRetentionDays": 30,
+    "recordingRetentionMaxPerRun": 100
+  },
+  "turn": {
+    "instanceType": "t3a.small",
+    "hosts": 1,
+    "label": "turn",
+    "relayPorts": {
+      "from": 49152,
+      "to": 49663
+    }
+  },
+  "controller": "lambda",
+  "scaler": {
+    "seatsPerHost": 120,
+    "reserveSeats": 60,
+    "videosPerHostTarget": 60,
+    "cpuTargetPercent": 70,
+    "startTimeoutMin": 20,
+    "scaleInHoldMin": 15,
+    "quietMin": 10,
+    "offlineBrokenMin": 3,
+    "brokenCooldownMin": 30,
+    "drainNotifyHours": 12,
+    "heartbeatIntervalMin": 20,
+    "minHostsSchedule": {
+      "timeZone": "Europe/Berlin",
+      "windows": [
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri"
+          ],
+          "fromHour": 7,
+          "toHour": 18,
+          "minHosts": 2
+        }
+      ]
+    }
+  },
+  "alertEmail": "ops@example.com",
+  "greenlight": {
+    "registration": "invite",
+    "recordingDefault": "unpublished"
+  },
+  "cacheAzMode": "cross-az",
+  "waf": false,
+  "albAccessLogs": false,
+  "debugAccess": false,
+  "logRetentionDays": 7,
+  "dockerHubCredentialArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:ecr-pullthroughcache/docker-hub-AbCdEf",
+  "tags": {
+    "owner": "example-team"
+  }
+}

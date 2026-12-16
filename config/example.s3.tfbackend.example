@@ -1,0 +1,9 @@
+# Backend settings of one stage for the root module's state (terraform/versions.tf sets use_lockfile and encrypt).
+# Copy to config/<stage>.s3.tfbackend (git-ignored; tools/licence-check.mjs rule 5 refuses it in a commit), or write it
+# from the bootstrap module:  terraform -chdir=terraform/bootstrap output -raw backend_config > config/<stage>.s3.tfbackend
+# Then:                       terraform -chdir=terraform init -backend-config=../config/<stage>.s3.tfbackend
+# Documentation values only, like config/example.json.
+bucket     = "bbb-example-tfstate-123456789012-eu-central-1"
+key        = "scalable-bigbluebutton/example.tfstate"
+region     = "eu-central-1"
+kms_key_id = "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000"

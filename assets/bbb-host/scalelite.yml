@@ -1,0 +1,5 @@
+# Settings of Scalelite's post-publish hook on a BigBlueButton slot host, written by this project (addendum 3.9).
+# The hook packs a published recording and moves it to the spool, the EFS access point Scalelite's importer reads.
+work_dir: /var/bigbluebutton/recording/scalelite
+spool_dir: /mnt/spool
+extra_rsync_opts: []

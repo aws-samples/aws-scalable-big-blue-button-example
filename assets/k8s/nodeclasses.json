@@ -1,0 +1,49 @@
+[
+  {
+    "apiVersion": "eks.amazonaws.com/v1",
+    "kind": "NodeClass",
+    "metadata": {
+      "name": "bbb-media",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "role": "${nodeRole}",
+      "subnetSelectorTerms": "${publicSubnetTerms}",
+      "securityGroupSelectorTerms": "${mediaGroupTerms}",
+      "snatPolicy": "${mediaSnatPolicy}",
+      "advancedNetworking": {
+        "associatePublicIPAddress": true
+      },
+      "ephemeralStorage": {
+        "size": "${mediaVolumeSize}",
+        "kmsKeyID": "${stageKeyArn}"
+      }
+    }
+  },
+  {
+    "apiVersion": "eks.amazonaws.com/v1",
+    "kind": "NodeClass",
+    "metadata": {
+      "name": "bbb-frontend",
+      "labels": {
+        "app.kubernetes.io/part-of": "scalable-bigbluebutton",
+        "app.kubernetes.io/managed-by": "bbb-applier"
+      }
+    },
+    "spec": {
+      "role": "${nodeRole}",
+      "subnetSelectorTerms": "${publicSubnetTerms}",
+      "securityGroupSelectorTerms": "${frontendGroupTerms}",
+      "advancedNetworking": {
+        "associatePublicIPAddress": true
+      },
+      "ephemeralStorage": {
+        "size": "50Gi",
+        "kmsKeyID": "${stageKeyArn}"
+      }
+    }
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": { "name": "default-deny", "namespace": "bbb-frontend", "labels": { "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": {
+      "podSelector": {},
+      "policyTypes": ["Ingress", "Egress"]
+    }
+  },
+  {
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "NetworkPolicy",
+    "metadata": { "name": "dns", "namespace": "bbb-frontend", "labels": { "app.kubernetes.io/part-of": "scalable-bigbluebutton", "app.kubernetes.io/managed-by": "bbb-applier" } },
+    "spec": {
+      "podSelector": {},
+      "policyTypes": ["Egress"],
+      "egress": [
+        { "ports": [{ "protocol": "UDP", "port": 53 }, { "protocol": "TCP", "port": 53 }] }
+      ]
+    }
+  }
+]

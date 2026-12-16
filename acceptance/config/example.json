@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "platform": "ecs",
+  "greenlight": {
+    "url": "https://conference.example.com",
+    "admin": { "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:greenlight-admin-GhIjKl" }
+  },
+  "bbbApi": {
+    "url": "https://scalelite.example.com",
+    "secret": { "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:scalelite-api-AbCdEf" }
+  },
+  "aws": {
+    "account": "123456789012",
+    "region": "eu-central-1",
+    "kmsKeyArn": "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+  },
+  "features": { "recording": true, "recordingDefault": "unpublished", "breakout": true, "sharedNotes": true, "mail": false },
+  "network": {
+    "admit": [
+      { "securityGroupId": "sg-0123456789abcdef0", "protocol": "tcp", "fromPort": 443, "toPort": 443, "description": "HTTPS from the load generator (prefix list, empty between runs)" },
+      { "securityGroupId": "sg-0fedcba9876543210", "protocol": "udp", "fromPort": 16384, "toPort": 32768, "description": "WebRTC media from the load generator (prefix list, empty between runs)" }
+    ]
+  },
+  "hosts": { "ec2Filter": [{ "name": "instance.group-id", "values": ["sg-0fedcba9876543210"] }], "ecsClusters": ["bbb-example"], "mayScaleToZero": ["Generation"] },
+  "observability": { "alarmPrefix": "bbb-example-", "alarmCount": 28, "dashboard": "bbb-example" },
+  "scaling": { "seatsPerHost": 100, "reserveSeats": 60, "startTimeoutMin": 20, "minHosts": 1 },
+  "load": { "maxTasks": 40 }
+}

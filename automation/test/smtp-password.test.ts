@@ -1,0 +1,188 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CreateAccessKeyCommand, DeleteAccessKeyCommand, ListAccessKeysCommand, NoSuchEntityException } from '@aws-sdk/client-iam';
+import { GetSecretValueCommand, PutSecretValueCommand, ResourceNotFoundException } from '@aws-sdk/client-secrets-manager';
+import type { Request } from '../src/lifecycle.ts';
+import { credentialsVersion, deriveSmtpPassword, smtpPasswordHelper } from '../src/smtp-password.ts';
+import type { SmtpDeps } from '../src/smtp-password.ts';
+
+// Known answers. The algorithm: https://docs.aws.amazon.com/ses/latest/dg/smtp-credentials.html#smtp-credentials-convert
+// 1. AWS SDK for PHP, tests/Ses/SesClientTest.php, testCanGenerateSmtpPasswordV4FromCredentials ("Created using sample
+//    code on" the page above), with the example key of the AWS documentation:
+//    https://github.com/aws/aws-sdk-php/blob/1f9e3732884e2f7bc33b2fc174f5b6a619ae2b52/tests/Ses/SesClientTest.php
+// 2. Terraform AWS provider, internal/service/iam/access_key_test.go, TestSESSMTPPasswordFromSecretKeySigV4 (the
+//    derivation behind ses_smtp_password_v4, which the Terraform version of this deployment uses instead of this helper):
+//    https://github.com/hashicorp/terraform-provider-aws/blob/7c3558c94543f9cab8658ba38af175377a5a4e0b/internal/service/iam/access_key_test.go
+const KNOWN_ANSWERS = [
+  ['wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', 'us-east-2', 'BMPPgbAHoFVbze1Ud0oA5uNdXRwUXUZ+qOwphGJbl/cS'],
+  ['some+secret+key', 'eu-central-1', 'BMXhUYlu5Z3gSXVQORxlVa7XPaz91aGWdfHxvkOZdWZ2'],
+  ['another+secret+key', 'eu-central-1', 'BBbphbrQmrKMx42d1N6+C7VINYEBGI5v9VsZeTxwskfh'],
+  ['some+secret+key', 'us-west-1', 'BH+jbMzper5WwlwUar9E1ySBqHa9whi0GPo+sJ0mVYJj'],
+] as const;
+
+test('the SMTP password derivation matches the published known answers (SigV4 chain, version byte 0x04, region)', () => {
+  for (const [key, region, expected] of KNOWN_ANSWERS) assert.equal(deriveSmtpPassword(key, region), expected, `${key} ${region}`);
+  assert.equal(Buffer.from(deriveSmtpPassword('k', 'eu-central-1'), 'base64')[0], 0x04);
+});
+
+const USER = 'Bbb-example-Frontend-SmtpUser';
+const SECRET = 'arn:aws:secretsmanager:eu-central-1:123456789012:secret:smtp-AbCdEf';
+const NEW_ID = 'AKIAIOSFODNN7EXAMPLE';
+const NEW_SECRET_KEY = 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY';
+const OLD_ID = 'AKIAI44QH8DHBEXAMPLE';
+const ORPHAN = 'AKIAORPHAN000EXAMPLE';
+const properties = { UserName: USER, SecretId: SECRET, Region: 'eu-central-1' };
+
+/** Fake IAM and Secrets Manager clients over an in-memory user with `keys` and a secret holding `stored`. */
+function fake(keys: string[], stored: string | undefined | Error, vanished: string[] = []) {
+  const state = { keys: [...keys], stored };
+  const calls: string[] = [];
+  const lines: string[] = [];
+  const results: unknown[] = [];
+  const send = (async (command: any) => {
+    calls.push(`${command.constructor.name.replace(/Command$/, '')}${command.input.AccessKeyId ? ` ${command.input.AccessKeyId}` : ''}`);
+    const answer = await (async () => {
+      if (command instanceof GetSecretValueCommand) {
+        if (state.stored instanceof Error) throw state.stored;
+        return { SecretString: state.stored };
+      }
+      if (command instanceof PutSecretValueCommand) { state.stored = command.input.SecretString; return {}; }
+      if (command instanceof ListAccessKeysCommand) return { AccessKeyMetadata: state.keys.map((AccessKeyId) => ({ AccessKeyId, UserName: USER })) };
+      if (command instanceof CreateAccessKeyCommand) {
+        state.keys.push(NEW_ID);
+        return { AccessKey: { UserName: USER, AccessKeyId: NEW_ID, SecretAccessKey: NEW_SECRET_KEY, Status: 'Active' } };
+      }
+      if (command instanceof DeleteAccessKeyCommand) {
+        if (!state.keys.includes(command.input.AccessKeyId ?? '') || vanished.includes(command.input.AccessKeyId ?? '')) throw new NoSuchEntityException({ message: 'gone', $metadata: {} });
+        state.keys = state.keys.filter((k) => k !== command.input.AccessKeyId);
+        return {};
+      }
+      throw new Error(`unexpected ${command.constructor.name}`);
+    })();
+    results.push(answer);
+    return answer;
+  }) as any;
+  const clock = { now: 0, slept: [] as number[] };
+  const deps: SmtpDeps = { iam: { send }, secrets: { send }, log: (l) => lines.push(l), sleep: async (ms) => { clock.slept.push(ms); clock.now += ms; }, now: () => clock.now };
+  return { deps, state, calls, lines, results, clock };
+}
+const request = (action: Request['action'], physicalId?: string): Request => ({ action, properties, physicalId, deadline: Number.MAX_SAFE_INTEGER });
+const storedAs = (id: string) => JSON.stringify({ username: id, password: 'derived' });
+
+test('create: one new key, the secret gets only the user name and the derived password; the secret key goes nowhere', async () => {
+  const f = fake([], '{"placeholder":"generated by the deploy"}');
+  const result = await smtpPasswordHelper(request('create'), f.deps);
+  assert.deepEqual(result, { physicalId: NEW_ID, data: { CredentialsVersion: credentialsVersion(NEW_ID) } });
+  assert.deepEqual(f.calls, ['GetSecretValue', 'ListAccessKeys', 'CreateAccessKey', 'PutSecretValue']);
+  assert.deepEqual(JSON.parse(f.state.stored as string), { username: NEW_ID, password: deriveSmtpPassword(NEW_SECRET_KEY, 'eu-central-1') });
+  const visible = JSON.stringify([result, f.lines]);
+  assert.ok(!visible.includes(NEW_SECRET_KEY));
+  assert.ok(!visible.includes(deriveSmtpPassword(NEW_SECRET_KEY, 'eu-central-1')));
+  assert.match(credentialsVersion(NEW_ID), /^[0-9a-f]{16}$/);
+});
+
+test('idempotent: a repeated create or an update with the stored key still present changes nothing', async () => {
+  for (const action of ['create', 'update'] as const) {
+    const f = fake([NEW_ID], storedAs(NEW_ID));
+    assert.deepEqual(await smtpPasswordHelper(request(action, NEW_ID), f.deps), { physicalId: NEW_ID, data: { CredentialsVersion: credentialsVersion(NEW_ID) } });
+    assert.deepEqual(f.calls, ['GetSecretValue', 'ListAccessKeys']);
+    assert.equal(f.state.stored, storedAs(NEW_ID));
+  }
+});
+
+test('a key the secret does not name (left by a failed run) is removed before the new one; a gone stored key is replaced', async () => {
+  const orphan = fake([ORPHAN], undefined);
+  await smtpPasswordHelper(request('create'), orphan.deps);
+  assert.deepEqual(orphan.calls, ['GetSecretValue', 'ListAccessKeys', `DeleteAccessKey ${ORPHAN}`, 'CreateAccessKey', 'PutSecretValue']);
+  assert.deepEqual(orphan.state.keys, [NEW_ID]);
+  const gone = fake([], storedAs(OLD_ID));
+  assert.equal((await smtpPasswordHelper(request('update', OLD_ID), gone.deps)).physicalId, NEW_ID);
+  const empty = fake([], new ResourceNotFoundException({ message: 'no value yet', $metadata: {} }));
+  assert.equal((await smtpPasswordHelper(request('create'), empty.deps)).physicalId, NEW_ID);
+});
+
+test('delete of the current key (stack delete) removes every key of the user, so that the user can go', async () => {
+  const f = fake([NEW_ID, ORPHAN], storedAs(NEW_ID));
+  assert.deepEqual(await smtpPasswordHelper(request('delete', NEW_ID), f.deps), { physicalId: NEW_ID });
+  assert.deepEqual(f.state.keys, []);
+  const failedCreate = fake([ORPHAN], undefined);
+  await smtpPasswordHelper(request('delete', 'not-created'), failedCreate.deps);
+  assert.deepEqual(failedCreate.state.keys, []);
+});
+
+test('delete of an earlier key after an update removes only that key; an already deleted key is fine', async () => {
+  const f = fake([OLD_ID, NEW_ID], storedAs(NEW_ID));
+  await smtpPasswordHelper(request('delete', OLD_ID), f.deps);
+  assert.deepEqual(f.state.keys, [NEW_ID]);
+  const again = fake([NEW_ID], storedAs(NEW_ID));
+  await smtpPasswordHelper(request('delete', OLD_ID), again.deps);
+  assert.deepEqual(again.state.keys, [NEW_ID]);
+  assert.deepEqual(again.calls, ['GetSecretValue', 'ListAccessKeys']);
+  // Listed, but gone by the time of the delete (a second run, or a hand in the console).
+  const raced = fake([OLD_ID, NEW_ID], storedAs(NEW_ID), [OLD_ID]);
+  await smtpPasswordHelper(request('delete', OLD_ID), raced.deps);
+  assert.ok(raced.lines.some((l) => l.includes(`${OLD_ID} of ${USER} was already gone`)));
+});
+
+test('errors other than "not found" fail loudly', async () => {
+  const f = fake([], new Error('AccessDeniedException'));
+  await assert.rejects(smtpPasswordHelper(request('create'), f.deps), /AccessDeniedException/);
+  await assert.rejects(smtpPasswordHelper({ ...request('create'), properties: { ...properties, Region: '' } }, fake([], undefined).deps), /Region must be a non-empty string/);
+});
+
+test('IAM refuses each call until it has applied the role\'s policy: the helper waits and completes; refused for good, it fails after the bound', async () => {
+  const f = fake([OLD_ID], storedAs(ORPHAN));
+  const send = f.deps.iam.send;
+  const refused = new Set<string>();
+  // Each of the five calls of a create with a stale key is refused once, as IAM (AccessDenied) or Secrets Manager names it.
+  const once = (async (c: any) => {
+    const kind = c.constructor.name as string;
+    if (!refused.has(kind)) {
+      refused.add(kind);
+      throw Object.assign(new Error(`User: r is not authorized to perform: ${kind}`), { name: kind.includes('AccessKey') ? 'AccessDenied' : 'AccessDeniedException' });
+    }
+    return (send as any)(c);
+  }) as any;
+  f.deps.iam.send = once;
+  f.deps.secrets.send = once;
+  assert.equal((await smtpPasswordHelper(request('create'), f.deps)).physicalId, NEW_ID);
+  assert.deepEqual([...refused].sort(), ['CreateAccessKeyCommand', 'DeleteAccessKeyCommand', 'GetSecretValueCommand', 'ListAccessKeysCommand', 'PutSecretValueCommand']);
+  assert.deepEqual(f.clock.slept, [1000, 1000, 1000, 1000, 1000]);
+  assert.equal(JSON.parse(f.state.stored as string).username, NEW_ID);
+  // The names are written out: the bundle renames the command classes (PutSecretValueCommand4), so no class name is used.
+  assert.deepEqual(f.lines.filter((l) => l.includes(' refused (attempt 1, ')).map((l) => l.split(' ')[0]), ['GetSecretValue', 'ListAccessKeys', 'DeleteAccessKey', 'CreateAccessKey', 'PutSecretValue']);
+  assert.equal(f.lines.filter((l) => / allowed after 2 attempts, 1\.000 s after the first refusal/.test(l)).length, 5);
+
+  const never = fake([], undefined);
+  never.deps.iam.send = (async () => { throw Object.assign(new Error('User: r is not authorized to perform: iam:ListAccessKeys'), { name: 'AccessDenied' }); }) as any;
+  // The bound of smtp-password is UNTIL_DEADLINE_MS (840 s).
+  await assert.rejects(smtpPasswordHelper(request('create'), never.deps), /^Error: ListAccessKeys still refused after 32 attempt\(s\) over 811 s/);
+  // A deadline already passed: the first refusal fails at once.
+  const late = fake([], undefined);
+  late.deps.iam.send = never.deps.iam.send;
+  await assert.rejects(smtpPasswordHelper({ ...request('create'), deadline: 0 }, late.deps), /^Error: ListAccessKeys still refused after 1 attempt\(s\) over 0 s/);
+  assert.deepEqual(late.clock.slept, []);
+});
+
+test('PutSecretValue refused for good, its text echoing the request (canary): neither the secret key nor the SMTP password in a log line or the failure', async () => {
+  const f = fake([], undefined);
+  const send = f.deps.secrets.send;
+  f.deps.secrets.send = (async (c: any) => {
+    if (c instanceof PutSecretValueCommand) throw Object.assign(new Error(`User: r is not authorized to perform: secretsmanager:PutSecretValue; request ${JSON.stringify(c.input)} key ${NEW_SECRET_KEY}`), { name: 'AccessDeniedException' });
+    return (send as any)(c);
+  }) as any;
+  const failure = await smtpPasswordHelper(request('create'), f.deps).then(() => assert.fail('stored'), (e: Error) => e);
+  assert.match(failure.message, /^PutSecretValue still refused after 32 attempt\(s\) over 811 s .*<redacted>/);
+  assert.match(f.lines.find((l) => l.startsWith('PutSecretValue refused (attempt 1, '))!, /is not authorized to perform: secretsmanager:PutSecretValue; request .*<redacted>/);
+  for (const secret of [NEW_SECRET_KEY, deriveSmtpPassword(NEW_SECRET_KEY, properties.Region)]) {
+    assert.ok(!failure.message.includes(secret));
+    assert.ok(!f.lines.some((l) => l.includes(secret)));
+  }
+});
+
+test('an error without a secret in it goes through unchanged (the type a caller tests for included)', async () => {
+  const f = fake([], undefined);
+  const gone = new NoSuchEntityException({ message: 'The user with name u cannot be found.', $metadata: {} });
+  f.deps.iam.send = (async () => { throw gone; }) as any;
+  await assert.rejects(smtpPasswordHelper(request('create'), f.deps), (e) => e === gone);
+});

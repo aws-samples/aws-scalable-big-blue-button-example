@@ -1,10 +1,35 @@
+# Key and certificate files, never committed
 server.*
-v3.ext
 ssl/*
-ssl/server.*
 secrets/*
 .DS_Store
 
 .idea
 
-deploy.sh
+sandbox.env
+
+# CDK app: dependencies and synth output
+cdk/node_modules/
+cdk/cdk.out/
+# The load generator app (cdk/bin/loadtest.ts) synthesizes here
+cdk/cdk.out.loadtest/
+# Deploy helpers: dependencies and the build output the CDK app (and Terraform) deploy
+automation/node_modules/
+automation/dist/
+# Deployment configs (shared by CDK and Terraform): only the schema and the example are committed
+config/*.json
+!config/schema.json
+!config/example.json
+
+# Upstream files fetched at synth and checked against images.lock.json (files); never committed
+.cache/
+
+# Terraform: working directories, state, plans, the backend settings of a stage, variable files (may hold secrets).
+# The provider lock files (.terraform.lock.hcl) are committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.s3.tfbackend
+*.tfvars
+*.tfvars.json

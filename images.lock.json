@@ -1,0 +1,287 @@
+{
+  "$schema": "./images.lock.schema.json",
+  "description": "Upstream images, pinned by digest. images: those that run outside the BigBlueButton slot hosts (TURN, Fargate) and may change in place: Collabora CODE 26.04.6.2.1 (only with collabora.enabled), coturn v4.19.1, Greenlight v3.9.1, Scalelite v1.8.7. hostImageSets: the images a BigBlueButton slot host pulls, one named set per BigBlueButton version; each generation of generations.lock.json names its set (field images), so a version change is a new set and a new generation, and the set of a deployed generation never changes (landing B11b). upstream: the pinned upstream compose state the set was read from (tools/licence-check.mjs UPSTREAM). Each digest was read from the Docker Hub registry v2 API on the day in readAt. Refresh: read every digest again and update readAt; never change a tag without its digest; a set a deployed generation points at is never changed, its successor is a new set. files: single upstream files the deployment fetches at synth, pinned by SHA-256 of their bytes.",
+  "images": {
+    "collabora": {
+      "ref": "collabora/code:26.04.6.2.1@sha256:a2f5d4e88addd46033d8440f7a13b82f7e6fe444bf8c6b5a3eadc789f0b5342b",
+      "kind": "index",
+      "architectures": [
+        "amd64",
+        "arm64",
+        "ppc64le"
+      ],
+      "role": "fargate",
+      "readAt": "2026-12-02",
+      "source": "https://registry-1.docker.io/v2/collabora/code/manifests/26.04.6.2.1",
+      "note": "Collabora Online Development Edition (CODE), pulled only with collabora.enabled (landing S1-04); Collabora's sources are MPL-2.0, the image's terms of use are in cdk/README.md, Office files"
+    },
+    "coturn": {
+      "ref": "coturn/coturn:4.19.1-alpine@sha256:4e3e84aea0ed53ff2cb059ff5c8f48725c03646a6eec5ff2771c3fc12c46c8f5",
+      "kind": "index",
+      "architectures": [
+        "amd64",
+        "arm/v6",
+        "arm/v7",
+        "arm64",
+        "386",
+        "ppc64le",
+        "s390x"
+      ],
+      "role": "turn",
+      "readAt": "2026-11-16",
+      "source": "https://registry-1.docker.io/v2/coturn/coturn/manifests/4.19.1-alpine"
+    },
+    "greenlight": {
+      "ref": "bigbluebutton/greenlight:v3.9.1@sha256:ff3284173abdbe036118753d8d738a9b5af1568134ba25a54abb90334a519ed5",
+      "kind": "index",
+      "architectures": [
+        "amd64"
+      ],
+      "role": "fargate",
+      "readAt": "2026-11-11",
+      "source": "https://registry-1.docker.io/v2/bigbluebutton/greenlight/manifests/v3.9.1",
+      "note": "the index lists amd64 and an attestation manifest"
+    },
+    "scalelite-api": {
+      "ref": "blindsidenetwks/scalelite:v1.8.7-api@sha256:1348a5d8371ce67e8f01bfe7364935235430747b6d99178f17f8e9fd8ee32285",
+      "kind": "index",
+      "architectures": [
+        "amd64"
+      ],
+      "role": "fargate",
+      "readAt": "2026-11-11",
+      "source": "https://registry-1.docker.io/v2/blindsidenetwks/scalelite/manifests/v1.8.7-api",
+      "note": "the index lists amd64 and an attestation manifest"
+    },
+    "scalelite-nginx": {
+      "ref": "blindsidenetwks/scalelite:v1.8.7-nginx@sha256:fcf85126349e27124998a58e38e24a39148a624862bc46ac2f170968e41f15b0",
+      "kind": "index",
+      "architectures": [
+        "amd64"
+      ],
+      "role": "fargate",
+      "readAt": "2026-11-11",
+      "source": "https://registry-1.docker.io/v2/blindsidenetwks/scalelite/manifests/v1.8.7-nginx",
+      "note": "the index lists amd64 and an attestation manifest"
+    },
+    "scalelite-poller": {
+      "ref": "blindsidenetwks/scalelite:v1.8.7-poller@sha256:d2b0f99d14c19979ca05f4cd581a8b50570a5da41073df159d9f6347795f0e89",
+      "kind": "index",
+      "architectures": [
+        "amd64"
+      ],
+      "role": "fargate",
+      "readAt": "2026-11-11",
+      "source": "https://registry-1.docker.io/v2/blindsidenetwks/scalelite/manifests/v1.8.7-poller",
+      "note": "the index lists amd64 and an attestation manifest"
+    },
+    "scalelite-recording-importer": {
+      "ref": "blindsidenetwks/scalelite:v1.8.7-recording-importer@sha256:fe38f0ce42b4e41efa6df6213018c3673aec9950dff73169aca90c3cb20a7f59",
+      "kind": "index",
+      "architectures": [
+        "amd64"
+      ],
+      "role": "fargate",
+      "readAt": "2026-11-11",
+      "source": "https://registry-1.docker.io/v2/blindsidenetwks/scalelite/manifests/v1.8.7-recording-importer",
+      "note": "the index lists amd64 and an attestation manifest"
+    }
+  },
+  "hostImageSets": {
+    "bbb-v4.0.2": {
+      "upstream": "bigbluebutton/docker@2af25e4",
+      "description": "BigBlueButton v4.0.2 community set (bigbluebutton/docker bbb4 at 2af25e4): the 13 bbb-* images, postgres, Valkey under the key redis, and alpine",
+      "images": {
+        "bbb-web": {
+          "ref": "alangecker/bbb-docker-web:v4.0.2@sha256:ce58c7d17f5a2b7b4ff82925fdac3997cfcb2577474ace20d194eee941ab59fb",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-replica",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-web/manifests/v4.0.2"
+        },
+        "bbb-apps-akka": {
+          "ref": "alangecker/bbb-docker-apps-akka:v4.0.2@sha256:6ae32fde18aed1698d85f262681d09be605c3b15b720de540359a0b19a6505b4",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-replica",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-apps-akka/manifests/v4.0.2"
+        },
+        "bbb-graphql-server": {
+          "ref": "alangecker/bbb-docker-graphql-server:v4.0.2@sha256:10e3f8dd6a147ef8d21c90df51a4990bc26292c6a7e0af498bef5bbb88acc9f0",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-replica",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-graphql-server/manifests/v4.0.2"
+        },
+        "bbb-graphql-middleware": {
+          "ref": "alangecker/bbb-docker-graphql-middleware:v4.0.2@sha256:dcd3075ce852224c4e5ce4a2a528601110f88e45a932159f4b5914451dcaddbb",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-replica",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-graphql-middleware/manifests/v4.0.2"
+        },
+        "bbb-graphql-actions": {
+          "ref": "alangecker/bbb-docker-graphql-actions:v4.0.2@sha256:ca6dd4a391c9d81e1992ea989f9477971af60f6750dfc0b4bfb51eaa1f64a6b3",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-replica",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-graphql-actions/manifests/v4.0.2"
+        },
+        "bbb-webrtc-sfu": {
+          "ref": "alangecker/bbb-docker-webrtc-sfu:v2.25.0-beta.3@sha256:de54b37e1e0c4b19fa71d6804b1a8e728fd3dfe5c7dea60c3b1bd657d61bd635",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-replica",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-webrtc-sfu/manifests/v2.25.0-beta.3"
+        },
+        "bbb-nginx": {
+          "ref": "alangecker/bbb-docker-nginx:v4.0.2-v5.4.8-1.31@sha256:e631a6d3180a9b18dbd5df657512c8e6e7cbcbb8c352559646b13b87962041b7",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-daemon",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-nginx/manifests/v4.0.2-v5.4.8-1.31"
+        },
+        "bbb-livekit": {
+          "ref": "alangecker/bbb-docker-livekit:v1.13.11@sha256:c5b5cbb96a9ce6d734de32e42cc7755eeb65ebd9610845b9a8dffa545272a29e",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-daemon",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-livekit/manifests/v1.13.11"
+        },
+        "bbb-recordings": {
+          "ref": "alangecker/bbb-docker-recordings:v4.0.2@sha256:b370d54f224c0139e1c8bd5921b1fc236d34a39565289e6b7acb148eec347ec5",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-daemon",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-recordings/manifests/v4.0.2"
+        },
+        "bbb-webrtc-recorder": {
+          "ref": "alangecker/bbb-docker-webrtc-recorder:v0.18.0@sha256:305fc9a8a3a5afb004156c3f20e4052b988cf094ef78e44e65a9a3697e94db9e",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-daemon",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-webrtc-recorder/manifests/v0.18.0"
+        },
+        "bbb-shared-notes-server": {
+          "ref": "alangecker/bbb-shared-notes-server:v4.0.2@sha256:1ef70613273c78047c359e3c0eb5a47bcdf0f2f1748b5da3bfeeb01ae5171e27",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-daemon",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-shared-notes-server/manifests/v4.0.2"
+        },
+        "bbb-export-annotations": {
+          "ref": "alangecker/bbb-docker-bbb-export-annotations:v4.0.2@sha256:c183c3a24d6d2f40dda526209bc40830cb90c8fcb61dfa97a81f6be3e97cd8b3",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-daemon",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-docker-bbb-export-annotations/manifests/v4.0.2"
+        },
+        "bbb-caddy": {
+          "ref": "alangecker/bbb-caddy:2.11@sha256:4cdf5b16e309d542ab3b7f8fb2f5bcd79573b7a32cd8536e67420eff65e4f9ca",
+          "kind": "manifest",
+          "architectures": [
+            "amd64"
+          ],
+          "role": "bbb-daemon",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/alangecker/bbb-caddy/manifests/2.11"
+        },
+        "postgres": {
+          "ref": "postgres:16-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139",
+          "kind": "index",
+          "architectures": [
+            "amd64",
+            "arm/v6",
+            "arm/v7",
+            "arm64/v8",
+            "386",
+            "ppc64le",
+            "riscv64",
+            "s390x"
+          ],
+          "role": "bbb-daemon",
+          "readAt": "2026-11-11",
+          "source": "https://registry-1.docker.io/v2/library/postgres/manifests/16-alpine",
+          "note": "16-alpine moves; on 2026-11-11 it is 16.15-alpine (alpine3.24)"
+        },
+        "redis": {
+          "ref": "valkey/valkey:8.1-alpine@sha256:9971099af41c36e887aabdfe22b80c0fe45df949163dfc9cb434febc57cfc3fc",
+          "kind": "index",
+          "architectures": [
+            "amd64",
+            "arm64",
+            "arm/v7",
+            "ppc64le"
+          ],
+          "role": "bbb-daemon",
+          "readAt": "2026-11-24",
+          "source": "https://registry-1.docker.io/v2/valkey/valkey/manifests/8.1-alpine",
+          "note": "Valkey (BSD-3-Clause) in place of the compose state's redis:8.10-alpine (landing S1-02); the key stays redis, the container and host name the BigBlueButton images address. 8.1-alpine moves; on 2026-11-24 it is 8.1.12-alpine (alpine3.24). Docker Hub only: there is no library/valkey"
+        },
+        "alpine": {
+          "ref": "alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f",
+          "kind": "index",
+          "architectures": [
+            "amd64",
+            "arm/v6",
+            "arm/v7",
+            "arm64/v8",
+            "386",
+            "ppc64le",
+            "riscv64",
+            "s390x"
+          ],
+          "role": "bbb-daemon",
+          "readAt": "2026-11-12",
+          "source": "https://registry-1.docker.io/v2/library/alpine/manifests/3.22",
+          "note": "init container of both BigBlueButton tasks (ip addr replace 10.7.7.1/24 dev lo, measured in experiment E3 with this tag); served from its ECR Public copy docker/library/alpine, which has the same digest"
+        }
+      }
+    }
+  },
+  "files": {
+    "scalelite-post-publish": {
+      "url": "https://raw.githubusercontent.com/blindsidenetworks/scalelite/v1.8.7/bigbluebutton/scalelite_post_publish.rb",
+      "sha256": "29f8980e917e83b3d432d9ab4521407abb48bc6ca7055b888ea56eea6e031616",
+      "licence": "AGPL-3.0",
+      "readAt": "2026-11-12",
+      "note": "Scalelite v1.8.7 post-publish hook for the recording chain; fetched at synth (Terraform: at plan), checked against sha256 and written to the BigBlueButton host as user data, never committed"
+    }
+  }
+}

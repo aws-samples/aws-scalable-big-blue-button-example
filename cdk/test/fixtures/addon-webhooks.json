@@ -1,0 +1,51 @@
+{
+  "description": "Test data of landing F3: the admission webhooks, API services and conversion webhooks of the pinned EKS add-ons (eks.lock.json), read from the upstream chart at the tag of each pin. Only names, ports, timeouts and tolerations are written here; no upstream code. An add-on whose version differs from eks.lock.json fails cdk/test/eks-webhooks.test.ts until its chart is read again. The EKS add-on renders the chart with the product's configuration (cdk/lib/frontend-eks.ts OBSERVABILITY_CONFIGURATION, SECRETS_STORE_CONFIGURATION), which sets none of these values. Measured on stage pe1 (landings/PE1b): the operator pod on the frontend node, 'Serving webhook server ... port 9443'.",
+  "readAt": "2026-12-04",
+  "addons": {
+    "amazon-cloudwatch-observability": {
+      "version": "v8.0.0-eksbuild.1",
+      "chart": "https://github.com/aws-observability/helm-charts/tree/amazon-cloudwatch-observability-8.0.0/charts/amazon-cloudwatch-observability",
+      "commit": "4e24b067886adf9338f4c81157b583488e8b3413",
+      "servers": [
+        {
+          "name": "amazon-cloudwatch-observability-controller-manager",
+          "namespace": "amazon-cloudwatch",
+          "source": "templates/operator-deployment.yaml; values.yaml manager.ports.containerPort, manager.tolerations: [] (overrides the root toleration operator: Exists, templates/_helpers.tpl common.tolerations), no hostNetwork",
+          "service": "amazon-cloudwatch-observability-webhook-service",
+          "servicePort": 443,
+          "targetPort": 9443,
+          "hostNetwork": false,
+          "tolerations": []
+        }
+      ],
+      "webhooks": [
+        { "configuration": "mutating", "name": "minstrumentation.kb.io", "server": "amazon-cloudwatch-observability-controller-manager", "resources": ["cloudwatch.aws.amazon.com/instrumentations"], "operations": ["CREATE", "UPDATE"], "timeoutSeconds": 10, "failurePolicy": "Ignore" },
+        { "configuration": "mutating", "name": "mamazoncloudwatchagent.kb.io", "server": "amazon-cloudwatch-observability-controller-manager", "resources": ["cloudwatch.aws.amazon.com/amazoncloudwatchagents"], "operations": ["CREATE", "UPDATE"], "timeoutSeconds": 10, "failurePolicy": "Ignore" },
+        { "configuration": "mutating", "name": "mpod.kb.io", "server": "amazon-cloudwatch-observability-controller-manager", "resources": ["/pods"], "operations": ["CREATE", "UPDATE"], "timeoutSeconds": 10, "failurePolicy": "Ignore" },
+        { "configuration": "mutating", "name": "mnamespace.kb.io", "server": "amazon-cloudwatch-observability-controller-manager", "resources": ["/namespaces"], "operations": ["CREATE", "UPDATE"], "timeoutSeconds": 10, "failurePolicy": "Ignore" },
+        { "configuration": "mutating", "name": "mworkload.kb.io", "server": "amazon-cloudwatch-observability-controller-manager", "resources": ["apps/daemonsets", "apps/deployments", "apps/statefulsets"], "operations": ["CREATE", "UPDATE"], "timeoutSeconds": 10, "failurePolicy": "Ignore" },
+        { "configuration": "validating", "name": "vinstrumentationcreateupdate.kb.io", "server": "amazon-cloudwatch-observability-controller-manager", "resources": ["cloudwatch.aws.amazon.com/instrumentations"], "operations": ["CREATE", "UPDATE"], "timeoutSeconds": 10, "failurePolicy": "Ignore" },
+        { "configuration": "validating", "name": "vinstrumentationdelete.kb.io", "server": "amazon-cloudwatch-observability-controller-manager", "resources": ["cloudwatch.aws.amazon.com/instrumentations"], "operations": ["DELETE"], "timeoutSeconds": 10, "failurePolicy": "Ignore" },
+        { "configuration": "validating", "name": "vamazoncloudwatchagentcreateupdate.kb.io", "server": "amazon-cloudwatch-observability-controller-manager", "resources": ["cloudwatch.aws.amazon.com/amazoncloudwatchagents"], "operations": ["CREATE", "UPDATE"], "timeoutSeconds": 10, "failurePolicy": "Ignore" },
+        { "configuration": "validating", "name": "vamazoncloudwatchagentdelete.kb.io", "server": "amazon-cloudwatch-observability-controller-manager", "resources": ["cloudwatch.aws.amazon.com/amazoncloudwatchagents"], "operations": ["DELETE"], "timeoutSeconds": 10, "failurePolicy": "Ignore" }
+      ],
+      "read": "templates/admission-webhooks/operator-webhook.yaml (admissionWebhooks.create true, certManager.enabled false, timeoutSeconds 10, failurePolicy Ignore, namespaceSelector {} = every namespace, no objectSelector); no APIService, no CRD with a conversion webhook"
+    },
+    "aws-efs-csi-driver": {
+      "version": "v3.6.0-eksbuild.1",
+      "chart": "https://github.com/kubernetes-sigs/aws-efs-csi-driver/tree/v3.6.0/charts/aws-efs-csi-driver",
+      "commit": "d3c946d5e4b27293aaf70ab1a810ccc08ff916d8",
+      "servers": [],
+      "webhooks": [],
+      "read": "charts/ and deploy/: no WebhookConfiguration, no APIService, no conversion webhook"
+    },
+    "aws-secrets-store-csi-driver-provider": {
+      "version": "v3.1.4-eksbuild.1",
+      "chart": "https://github.com/aws/secrets-store-csi-driver-provider-aws/tree/3.1.4/charts/secrets-store-csi-driver-provider-aws",
+      "commit": "a8f9f58f9dc951766134cc60a04c00b2c1a67a6a",
+      "servers": [],
+      "webhooks": [],
+      "read": "its chart and the dependency of its Chart.lock, secrets-store-csi-driver 1.6.1 (https://github.com/kubernetes-sigs/secrets-store-csi-driver/tree/v1.6.1/charts/secrets-store-csi-driver, commit 0e4ceeb734246e1de5267d8968023a3c8dcff39a): no WebhookConfiguration, no APIService, no conversion webhook"
+    }
+  }
+}

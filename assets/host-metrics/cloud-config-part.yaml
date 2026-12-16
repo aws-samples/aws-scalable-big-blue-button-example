@@ -1,0 +1,11 @@
+# hostMetrics true (config/schema.json): this part follows the host's own cloud-config, whose write_files list it
+# continues (cdk/lib/bbb-host.ts withHostMetrics; Terraform: terraform/modules/media/main.tf). It installs the
+# CloudWatch agent from the Amazon Linux 2023 repository and runs one command, the agent's own control tool, which
+# starts the agent with the file below (assets/host-metrics/cloudwatch-agent.json). Nothing here is secret.
+  - path: /etc/bbb/cloudwatch-agent.json
+    permissions: "0644"
+    content: ${agent_config}
+packages:
+  - amazon-cloudwatch-agent
+runcmd:
+  - [/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl, -a, fetch-config, -m, ec2, -s, -c, "file:/etc/bbb/cloudwatch-agent.json"]

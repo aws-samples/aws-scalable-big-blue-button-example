@@ -1,0 +1,87 @@
+{
+  "account": "123456789012",
+  "region": "eu-central-1",
+  "domain": "conference.example.com",
+  "hostedZoneId": "Z0123456789EXAMPLE",
+  "adminEmail": "admin@example.com",
+  "retainData": false,
+  "allowedIngressCidrs": [
+    "203.0.113.7/32",
+    "198.51.100.0/24"
+  ],
+  "vpcCidr": "10.8.0.0/22",
+  "aurora": {
+    "minCapacity": 256,
+    "maxCapacity": 256,
+    "passwordRotation": 1000000
+  },
+  "cacheNodeType": "cache.t4g.micro",
+  "backupRetentionDays": 7,
+  "bbb": {
+    "generation": "g1",
+    "retiring": [],
+    "instanceType": "m7i-flex.large",
+    "minHosts": 8,
+    "maxHosts": 8,
+    "warmPool": 8,
+    "recording": true,
+    "recordingRetentionDays": 30,
+    "recordingRetentionMaxPerRun": 1000
+  },
+  "turn": {
+    "instanceType": "c6in.large",
+    "hosts": 0,
+    "label": "relay",
+    "relayPorts": {
+      "from": 65535,
+      "to": 65535
+    }
+  },
+  "controller": "lambda",
+  "scaler": {
+    "seatsPerHost": 120,
+    "reserveSeats": 60,
+    "videosPerHostTarget": 60,
+    "cpuTargetPercent": 70,
+    "startTimeoutMin": 20,
+    "scaleInHoldMin": 15,
+    "quietMin": 10,
+    "offlineBrokenMin": 3,
+    "brokenCooldownMin": 30,
+    "drainNotifyHours": 12,
+    "heartbeatIntervalMin": 20,
+    "minHostsSchedule": {
+      "timeZone": "america/indiana/KNOX",
+      "windows": [
+        {
+          "days": [
+            "sat",
+            "sun"
+          ],
+          "fromHour": 0,
+          "toHour": 24,
+          "minHosts": 8
+        }
+      ]
+    }
+  },
+  "maintenance": {
+    "timeZone": "UTC",
+    "windows": [{ "days": ["sun"], "fromHour": 23, "toHour": 24 }],
+    "hostMaxAgeHours": 1
+  },
+  "alertEmail": "ops@example.com",
+  "greenlight": {
+    "registration": "invite",
+    "recordingDefault": "unpublished"
+  },
+  "cacheAzMode": "cross-az",
+  "waf": false,
+  "albAccessLogs": false,
+  "debugAccess": false,
+  "logRetentionDays": 3653,
+  "dockerHubCredentialArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:ecr-pullthroughcache/docker-hub-AbCdEf",
+  "tags": {
+    "owner": "Team Ü 1/2 @x"
+  }
+}

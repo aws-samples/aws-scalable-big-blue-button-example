@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  STUN and TURN servers that bbb-web hands to the browsers (GET /bigbluebutton/api/stuns), written by this project.
+  It replaces the image's own template, whose TURN entries always name the host itself (turn:DOMAIN:3478); a slot's
+  name points to the ALB, which carries no TURN (landing B06). The image's entry point renders this file with
+  dockerize from the container's environment: STUN_SERVER (stun:<turn.label>.<domain>:3478, our own coturn, which answers
+  STUN on the NLB's UDP 3478; landing B06b), TURN_HOST (<turn.label>.<domain>) and TURN_SECRET (an ECS secret, the
+  static-auth-secret of coturn); STUN_SERVER and TURN_HOST are empty without TURN hosts, and then bbb-web names no server
+  at all: no third party ever learns a participant's address. The credentials bbb-web derives are valid 24 h.
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans-2.5.xsd">
+{{ if .Env.STUN_SERVER }}
+  <bean id="stun" class="org.bigbluebutton.web.services.turn.StunServer"><constructor-arg index="0" value="{{ .Env.STUN_SERVER }}"/></bean>
+{{ end }}
+{{ if .Env.TURN_HOST }}
+  <!-- TURN over UDP, and over TLS on 443 for networks that block UDP; the NLB ends TLS (ACM certificate). -->
+  <bean id="turnUdp" class="org.bigbluebutton.web.services.turn.TurnServer"><constructor-arg index="0" value="{{ .Env.TURN_SECRET }}"/><constructor-arg index="1" value="turn:{{ .Env.TURN_HOST }}:3478"/><constructor-arg index="2" value="86400"/></bean>
+  <bean id="turnTls" class="org.bigbluebutton.web.services.turn.TurnServer"><constructor-arg index="0" value="{{ .Env.TURN_SECRET }}"/><constructor-arg index="1" value="turns:{{ .Env.TURN_HOST }}:443?transport=tcp"/><constructor-arg index="2" value="86400"/></bean>
+{{ end }}
+  <bean id="stunTurnService" class="org.bigbluebutton.web.services.turn.StunTurnService">
+    <property name="stunServers"><set>{{ if .Env.STUN_SERVER }}<ref bean="stun"/>{{ end }}</set></property>
+    <property name="turnServers"><set>{{ if .Env.TURN_HOST }}<ref bean="turnUdp"/><ref bean="turnTls"/>{{ end }}</set></property>
+    <property name="remoteIceCandidates"><set/></property>
+  </bean>
+</beans>

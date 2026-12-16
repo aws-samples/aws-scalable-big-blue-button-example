@@ -1,0 +1,588 @@
+{
+ "about": "Target files and the problems each loader names: acceptance/src/core/target.ts (suite) and cdk/lib/loadtest-target.ts (generator). Both test suites read this file, so a rule changed in one loader only fails the other side.",
+ "cases": [
+  {
+   "case": "version 2 example",
+   "name": "example",
+   "target": {
+    "schemaVersion": 2,
+    "platform": "ecs",
+    "greenlight": {
+     "url": "https://conference.example.com",
+     "admin": {
+      "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:greenlight-admin-GhIjKl"
+     }
+    },
+    "bbbApi": {
+     "url": "https://scalelite.example.com",
+     "secret": {
+      "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:scalelite-api-AbCdEf"
+     }
+    },
+    "aws": {
+     "account": "123456789012",
+     "region": "eu-central-1",
+     "kmsKeyArn": "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+    },
+    "features": {
+     "recording": true,
+     "recordingDefault": "unpublished",
+     "breakout": true,
+     "sharedNotes": true,
+     "mail": false
+    },
+    "network": {
+     "admit": [
+      {
+       "securityGroupId": "sg-0123456789abcdef0",
+       "protocol": "tcp",
+       "fromPort": 443,
+       "toPort": 443,
+       "description": "HTTPS from the load generator (prefix list, empty between runs)"
+      },
+      {
+       "securityGroupId": "sg-0fedcba9876543210",
+       "protocol": "udp",
+       "fromPort": 16384,
+       "toPort": 32768,
+       "description": "WebRTC media from the load generator (prefix list, empty between runs)"
+      }
+     ]
+    },
+    "hosts": {
+     "ec2Filter": [
+      {
+       "name": "instance.group-id",
+       "values": [
+        "sg-0fedcba9876543210"
+       ]
+      }
+     ]
+    },
+    "scaling": {
+     "seatsPerHost": 120,
+     "reserveSeats": 60,
+     "startTimeoutMin": 20,
+     "minHosts": 1
+    },
+    "load": {
+     "maxTasks": 40
+    }
+   },
+   "suite": [],
+   "generator": []
+  },
+  {
+   "case": "version 1 file",
+   "name": "old",
+   "target": {
+    "account": "123456789012",
+    "region": "eu-central-1",
+    "origin": "https://conference.example.com",
+    "bbbApi": "https://scalelite.example.com",
+    "secrets": {
+     "bbbApiSecretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:scalelite-api-AbCdEf",
+     "greenlightAdminSecretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:greenlight-admin-GhIjKl",
+     "kmsKeyArn": "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+    },
+    "admit": [
+     {
+      "securityGroupId": "sg-0123456789abcdef0",
+      "protocol": "tcp",
+      "fromPort": 443,
+      "toPort": 443,
+      "description": "HTTPS from the load generator (prefix list, empty between runs)"
+     },
+     {
+      "securityGroupId": "sg-0fedcba9876543210",
+      "protocol": "udp",
+      "fromPort": 16384,
+      "toPort": 32768,
+      "description": "WebRTC media from the load generator (prefix list, empty between runs)"
+     }
+    ],
+    "hostFilter": [
+     {
+      "name": "instance.group-id",
+      "values": [
+       "sg-0fedcba9876543210"
+      ]
+     }
+    ],
+    "maxTasks": 40
+   },
+   "suite": [],
+   "generator": []
+  },
+  {
+   "case": "version 1 with a misspelled key",
+   "name": "old",
+   "target": {
+    "account": "123456789012",
+    "region": "eu-central-1",
+    "origin": "https://conference.example.com",
+    "bbbApi": "https://scalelite.example.com",
+    "secrets": {
+     "bbbApiSecretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:scalelite-api-AbCdEf",
+     "greenlightAdminSecretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:greenlight-admin-GhIjKl",
+     "kmsKeyArn": "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+    },
+    "admit": [
+     {
+      "securityGroupId": "sg-0123456789abcdef0",
+      "protocol": "tcp",
+      "fromPort": 443,
+      "toPort": 443,
+      "description": "HTTPS from the load generator (prefix list, empty between runs)"
+     },
+     {
+      "securityGroupId": "sg-0fedcba9876543210",
+      "protocol": "udp",
+      "fromPort": 16384,
+      "toPort": 32768,
+      "description": "WebRTC media from the load generator (prefix list, empty between runs)"
+     }
+    ],
+    "hostFilter": [
+     {
+      "name": "instance.group-id",
+      "values": [
+       "sg-0fedcba9876543210"
+      ]
+     }
+    ],
+    "maxTask": 40
+   },
+   "suite": [
+    "version 1 key maxTask is not known"
+   ],
+   "generator": [
+    "version 1 key maxTask is not known",
+    "the generator needs load.maxTasks"
+   ]
+  },
+  {
+   "case": "version 1 with a misspelled secret key",
+   "name": "old",
+   "target": {
+    "account": "123456789012",
+    "region": "eu-central-1",
+    "origin": "https://conference.example.com",
+    "bbbApi": "https://scalelite.example.com",
+    "secrets": {
+     "bbbApiSecretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:scalelite-api-AbCdEf",
+     "greenlightAdminSecretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:greenlight-admin-GhIjKl",
+     "kmsKeyArn": "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000",
+     "bbbApiSecretARN": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:scalelite-api-AbCdEf"
+    },
+    "admit": [
+     {
+      "securityGroupId": "sg-0123456789abcdef0",
+      "protocol": "tcp",
+      "fromPort": 443,
+      "toPort": 443,
+      "description": "HTTPS from the load generator (prefix list, empty between runs)"
+     },
+     {
+      "securityGroupId": "sg-0fedcba9876543210",
+      "protocol": "udp",
+      "fromPort": 16384,
+      "toPort": 32768,
+      "description": "WebRTC media from the load generator (prefix list, empty between runs)"
+     }
+    ],
+    "hostFilter": [
+     {
+      "name": "instance.group-id",
+      "values": [
+       "sg-0fedcba9876543210"
+      ]
+     }
+    ],
+    "maxTasks": 40
+   },
+   "suite": [
+    "version 1 key secrets.bbbApiSecretARN is not known"
+   ],
+   "generator": [
+    "version 1 key secrets.bbbApiSecretARN is not known"
+   ]
+  },
+  {
+   "case": "version 1 with maxTasks 0",
+   "name": "old",
+   "target": {
+    "account": "123456789012",
+    "region": "eu-central-1",
+    "origin": "https://conference.example.com",
+    "bbbApi": "https://scalelite.example.com",
+    "secrets": {
+     "bbbApiSecretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:scalelite-api-AbCdEf",
+     "greenlightAdminSecretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:greenlight-admin-GhIjKl",
+     "kmsKeyArn": "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+    },
+    "admit": [
+     {
+      "securityGroupId": "sg-0123456789abcdef0",
+      "protocol": "tcp",
+      "fromPort": 443,
+      "toPort": 443,
+      "description": "HTTPS from the load generator (prefix list, empty between runs)"
+     },
+     {
+      "securityGroupId": "sg-0fedcba9876543210",
+      "protocol": "udp",
+      "fromPort": 16384,
+      "toPort": 32768,
+      "description": "WebRTC media from the load generator (prefix list, empty between runs)"
+     }
+    ],
+    "hostFilter": [
+     {
+      "name": "instance.group-id",
+      "values": [
+       "sg-0fedcba9876543210"
+      ]
+     }
+    ],
+    "maxTasks": 0
+   },
+   "suite": [
+    "/load/maxTasks must be >= 1"
+   ],
+   "generator": [
+    "/load/maxTasks must be >= 1"
+   ]
+  },
+  {
+   "case": "admit rules",
+   "name": "example",
+   "target": {
+    "schemaVersion": 2,
+    "platform": "ecs",
+    "greenlight": {
+     "url": "https://conference.example.com",
+     "admin": {
+      "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:greenlight-admin-GhIjKl"
+     }
+    },
+    "bbbApi": {
+     "url": "https://scalelite.example.com",
+     "secret": {
+      "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:scalelite-api-AbCdEf"
+     }
+    },
+    "aws": {
+     "account": "123456789012",
+     "region": "eu-central-1",
+     "kmsKeyArn": "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+    },
+    "features": {
+     "recording": true,
+     "recordingDefault": "unpublished",
+     "breakout": true,
+     "sharedNotes": true,
+     "mail": false
+    },
+    "network": {
+     "admit": [
+      {
+       "securityGroupId": "sg-0123456789abcdef0",
+       "protocol": "tcp",
+       "fromPort": 443,
+       "toPort": 1,
+       "description": "HTTPS from the load generator (prefix list, empty between runs)"
+      },
+      {
+       "securityGroupId": "sg-0123456789abcdef0",
+       "protocol": "udp",
+       "fromPort": 16384,
+       "toPort": 32768,
+       "description": "WebRTC media from the load generator (prefix list, empty between runs)"
+      }
+     ]
+    },
+    "hosts": {
+     "ec2Filter": [
+      {
+       "name": "instance.group-id",
+       "values": [
+        "sg-0fedcba9876543210"
+       ]
+      }
+     ]
+    },
+    "scaling": {
+     "seatsPerHost": 120,
+     "reserveSeats": 60,
+     "startTimeoutMin": 20,
+     "minHosts": 1
+    },
+    "load": {
+     "maxTasks": 40
+    }
+   },
+   "suite": [
+    "network.admit[0].toPort must not be below fromPort",
+    "network.admit[1].securityGroupId sg-0123456789abcdef0 is admitted twice"
+   ],
+   "generator": [
+    "network.admit[0].toPort must not be below fromPort",
+    "network.admit[1].securityGroupId sg-0123456789abcdef0 is admitted twice"
+   ]
+  },
+  {
+   "case": "secret in another account",
+   "name": "example",
+   "target": {
+    "schemaVersion": 2,
+    "platform": "ecs",
+    "greenlight": {
+     "url": "https://conference.example.com",
+     "admin": {
+      "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:greenlight-admin-GhIjKl"
+     }
+    },
+    "bbbApi": {
+     "url": "https://scalelite.example.com",
+     "secret": {
+      "secretArn": "arn:aws:secretsmanager:eu-central-1:210987654321:secret:scalelite-api-AbCdEf"
+     }
+    },
+    "aws": {
+     "account": "123456789012",
+     "region": "eu-central-1",
+     "kmsKeyArn": "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+    },
+    "features": {
+     "recording": true,
+     "recordingDefault": "unpublished",
+     "breakout": true,
+     "sharedNotes": true,
+     "mail": false
+    },
+    "network": {
+     "admit": [
+      {
+       "securityGroupId": "sg-0123456789abcdef0",
+       "protocol": "tcp",
+       "fromPort": 443,
+       "toPort": 443,
+       "description": "HTTPS from the load generator (prefix list, empty between runs)"
+      },
+      {
+       "securityGroupId": "sg-0fedcba9876543210",
+       "protocol": "udp",
+       "fromPort": 16384,
+       "toPort": 32768,
+       "description": "WebRTC media from the load generator (prefix list, empty between runs)"
+      }
+     ]
+    },
+    "hosts": {
+     "ec2Filter": [
+      {
+       "name": "instance.group-id",
+       "values": [
+        "sg-0fedcba9876543210"
+       ]
+      }
+     ]
+    },
+    "scaling": {
+     "seatsPerHost": 120,
+     "reserveSeats": 60,
+     "startTimeoutMin": 20,
+     "minHosts": 1
+    },
+    "load": {
+     "maxTasks": 40
+    }
+   },
+   "suite": [
+    "bbbApi.secret.secretArn must be in account 123456789012 and region eu-central-1"
+   ],
+   "generator": [
+    "bbbApi.secret.secretArn must be in account 123456789012 and region eu-central-1"
+   ]
+  },
+  {
+   "case": "bad name",
+   "name": "Bad_Name",
+   "target": {
+    "schemaVersion": 2,
+    "platform": "ecs",
+    "greenlight": {
+     "url": "https://conference.example.com",
+     "admin": {
+      "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:greenlight-admin-GhIjKl"
+     }
+    },
+    "bbbApi": {
+     "url": "https://scalelite.example.com",
+     "secret": {
+      "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:scalelite-api-AbCdEf"
+     }
+    },
+    "aws": {
+     "account": "123456789012",
+     "region": "eu-central-1",
+     "kmsKeyArn": "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+    },
+    "features": {
+     "recording": true,
+     "recordingDefault": "unpublished",
+     "breakout": true,
+     "sharedNotes": true,
+     "mail": false
+    },
+    "network": {
+     "admit": [
+      {
+       "securityGroupId": "sg-0123456789abcdef0",
+       "protocol": "tcp",
+       "fromPort": 443,
+       "toPort": 443,
+       "description": "HTTPS from the load generator (prefix list, empty between runs)"
+      },
+      {
+       "securityGroupId": "sg-0fedcba9876543210",
+       "protocol": "udp",
+       "fromPort": 16384,
+       "toPort": 32768,
+       "description": "WebRTC media from the load generator (prefix list, empty between runs)"
+      }
+     ]
+    },
+    "hosts": {
+     "ec2Filter": [
+      {
+       "name": "instance.group-id",
+       "values": [
+        "sg-0fedcba9876543210"
+       ]
+      }
+     ]
+    },
+    "scaling": {
+     "seatsPerHost": 120,
+     "reserveSeats": 60,
+     "startTimeoutMin": 20,
+     "minHosts": 1
+    },
+    "load": {
+     "maxTasks": 40
+    }
+   },
+   "suite": [
+    "target name must be lower-case letters"
+   ],
+   "generator": [
+    "target name must be lower-case letters"
+   ]
+  },
+  {
+   "case": "unknown version 2 key",
+   "name": "example",
+   "target": {
+    "schemaVersion": 2,
+    "platform": "ecs",
+    "greenlight": {
+     "url": "https://conference.example.com",
+     "admin": {
+      "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:greenlight-admin-GhIjKl"
+     }
+    },
+    "bbbApi": {
+     "url": "https://scalelite.example.com",
+     "secret": {
+      "secretArn": "arn:aws:secretsmanager:eu-central-1:123456789012:secret:scalelite-api-AbCdEf"
+     }
+    },
+    "aws": {
+     "account": "123456789012",
+     "region": "eu-central-1",
+     "kmsKeyArn": "arn:aws:kms:eu-central-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+    },
+    "features": {
+     "recording": true,
+     "recordingDefault": "unpublished",
+     "breakout": true,
+     "sharedNotes": true,
+     "mail": false
+    },
+    "network": {
+     "admit": [
+      {
+       "securityGroupId": "sg-0123456789abcdef0",
+       "protocol": "tcp",
+       "fromPort": 443,
+       "toPort": 443,
+       "description": "HTTPS from the load generator (prefix list, empty between runs)"
+      },
+      {
+       "securityGroupId": "sg-0fedcba9876543210",
+       "protocol": "udp",
+       "fromPort": 16384,
+       "toPort": 32768,
+       "description": "WebRTC media from the load generator (prefix list, empty between runs)"
+      }
+     ]
+    },
+    "hosts": {
+     "ec2Filter": [
+      {
+       "name": "instance.group-id",
+       "values": [
+        "sg-0fedcba9876543210"
+       ]
+      }
+     ]
+    },
+    "scaling": {
+     "seatsPerHost": 120,
+     "reserveSeats": 60,
+     "startTimeoutMin": 20,
+     "minHosts": 1
+    },
+    "load": {
+     "maxTasks": 40
+    },
+    "extra": 1
+   },
+   "suite": [
+    "must NOT have additional properties: extra"
+   ],
+   "generator": [
+    "must NOT have additional properties: extra"
+   ]
+  },
+  {
+   "case": "laptop target without AWS",
+   "name": "laptop",
+   "target": {
+    "schemaVersion": 2,
+    "greenlight": {
+     "url": "https://conference.example.com",
+     "admin": {
+      "emailEnv": "GL_EMAIL",
+      "passwordEnv": "GL_PASSWORD"
+     }
+    },
+    "bbbApi": {
+     "url": "https://scalelite.example.com",
+     "secret": {
+      "env": "BBB_API_SECRET"
+     }
+    }
+   },
+   "suite": [],
+   "generator": [
+    "the generator needs aws",
+    "the generator needs greenlight.admin.secretArn",
+    "the generator needs network.admit",
+    "the generator needs load.maxTasks"
+   ]
+  }
+ ]
+}
