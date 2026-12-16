@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "ajv": "8.20.0",
-    "aws-cdk-lib": "2.276.0",
+    "aws-cdk-lib": "2.279.0",
     "cdk-nag": "3.0.2",
     "constructs": "10.8.1"
   },
@@ -20,5 +20,9 @@
     "ts-jest": "29.4.15",
     "tsx": "4.23.15",
     "typescript": "6.0.3"
+  },
+  "overrides": {
+    "glob": "14.0.9",
+    "minimatch": "11.0.13"
   }
 }

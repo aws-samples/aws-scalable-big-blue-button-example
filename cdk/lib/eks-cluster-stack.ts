@@ -10,7 +10,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import * as ssm from 'aws-cdk-lib/aws-ssm';
 import Ajv2020 from 'ajv/dist/2020';
 import { Construct } from 'constructs';
-import { checkovSkip, nagAcknowledge } from './checks';
+import { checkovSkip, nagAcknowledge, NODE24_RUNTIME } from './checks';
 import { Config, PROJECT_TAG } from './config';
 import { DataStack, logKeyStatement } from './data-stack';
 import { automationBuild } from './deploy-helpers';
@@ -259,6 +259,7 @@ export class EksClusterStack extends Stack {
     const cfn = fn.node.defaultChild as lambda.CfnFunction;
     cfn.addOverride('DependsOn', [this.getLogicalId(role.node.findChild('DefaultPolicy').node.defaultChild as CfnResource)]);
     checkovSkip(cfn, 'CKV_AWS_116', 'CloudFormation invokes the helper and receives its answer or its failure; a dead-letter queue would hold events nobody waits for.');
+    nagAcknowledge(fn, 'AwsSolutions-L1', NODE24_RUNTIME);
     checkovSkip(cfn, 'CKV_AWS_173', 'The function has no environment variables.');
 
     const refs: K8sRefs = {

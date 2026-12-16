@@ -12,7 +12,7 @@ import { SqsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import { Construct } from 'constructs';
 import { HANDOFF_MOUNT } from './bbb-slot-generation';
-import { checkovSkip, nagAcknowledge } from './checks';
+import { checkovSkip, nagAcknowledge, NODE24_RUNTIME } from './checks';
 import { ClusterStack, LOG_MODE } from './cluster-stack';
 import { Config, PROJECT_TAG, recordingWorker } from './config';
 import { DataStack } from './data-stack';
@@ -206,6 +206,7 @@ export class RecordingWorker extends Construct {
       if (given !== wanted) throw new Error(`${handler} function: environment ${given} differs from what the handler reads: ${wanted}`);
       (f.node.defaultChild as lambda.CfnFunction).addOverride('DependsOn', [stack.getLogicalId(role.node.findChild('DefaultPolicy').node.defaultChild as CfnResource)]);
       checkovSkip(f, 'CKV_AWS_173', 'The environment holds names, ARNs and paths, no secret.');
+      nagAcknowledge(f, 'AwsSolutions-L1', NODE24_RUNTIME);
       return { f, role };
     };
 

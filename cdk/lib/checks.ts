@@ -17,6 +17,13 @@ export function nagAcknowledge(scopes: IConstruct | IConstruct[], id: string, re
 }
 
 /**
+ * Reason for AwsSolutions-L1 on each Lambda function. shortcut: cdk-nag counts nodejs26.x (aws-cdk-lib 2.278.0 and later)
+ * as the latest runtime; move all functions (CDK and Terraform) to it in a change of its own with a stage proof, before
+ * nodejs24.x is deprecated on 2028-04-30, and drop this acknowledgement then.
+ */
+export const NODE24_RUNTIME = 'nodejs24.x is the runtime the automation code is built for (esbuild target node24) and tested on (Node 24); Lambda supports it until 2028-04-30 (Lambda runtimes table). The move to nodejs26.x is a change of its own, with a stage proof.';
+
+/**
  * Resource types that get no tags in the template. shortcut: ALB listeners and listener rules, whose Tags property the
  * pinned cfn-lint 1.46.0 does not know (E3002); CloudFormation still tags them from the stack tags. Drop the exclusion
  * with the cfn-lint update. The dashboard likewise (cfn-lint 1.46.0 knows no Tags on

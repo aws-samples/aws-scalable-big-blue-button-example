@@ -7,7 +7,7 @@ import * as kms from 'aws-cdk-lib/aws-kms';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import { Construct } from 'constructs';
-import { checkovSkip, nagAcknowledge } from './checks';
+import { checkovSkip, nagAcknowledge, NODE24_RUNTIME } from './checks';
 import { ClusterStack } from './cluster-stack';
 import { Config, PROJECT_TAG } from './config';
 import type { AppDatabaseUser } from './data-stack';
@@ -118,6 +118,7 @@ export class DeployHelper extends Construct {
     // cfn-lint 1.46.0 reports as W3005. Only the policy dependency carries information: no call before the rights exist.
     fn.addOverride('DependsOn', [Stack.of(this).getLogicalId(this.role.node.findChild('DefaultPolicy').node.defaultChild as CfnResource)]);
     checkovSkip(fn, 'CKV_AWS_116', 'CloudFormation (or Terraform) invokes the helper and receives its answer or its failure; a dead-letter queue would hold events nobody waits for.');
+    nagAcknowledge(this.function, 'AwsSolutions-L1', NODE24_RUNTIME);
     checkovSkip(fn, 'CKV_AWS_117', 'The helper only calls AWS APIs (ECS, IAM, Secrets Manager, RDS Data API, Auto Scaling, CloudFormation) and the CloudFormation response URL; without a NAT gateway (owner decision 4) a VPC would cut it off from them.');
   }
 

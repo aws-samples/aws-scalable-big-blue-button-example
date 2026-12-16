@@ -7,7 +7,7 @@ import * as kms from 'aws-cdk-lib/aws-kms';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { Construct } from 'constructs';
 import { HEALTH_CHECK_PATH, rulePriority, SlotSecret, slotNames } from './bbb-slot-generation';
-import { checkovSkip, nagAcknowledge, UNTAGGED_IN_TEMPLATE } from './checks';
+import { checkovSkip, nagAcknowledge, NODE24_RUNTIME, UNTAGGED_IN_TEMPLATE } from './checks';
 import { Config, PROJECT_TAG } from './config';
 import { DataStack } from './data-stack';
 import { automationBuild, checkContract, DefaultPresentation, DeployHelper } from './deploy-helpers';
@@ -222,6 +222,7 @@ export class EksGenerationGuard extends Construct {
     });
     checkovSkip(this.kube, 'CKV_AWS_173', 'The environment holds the cluster name, its endpoint and its public CA certificate, no secret.');
     checkovSkip(this.kube, 'CKV_AWS_116', 'Called synchronously by the generation guard, which gets the answer or the error; a dead-letter queue would hold nothing.');
+    nagAcknowledge(this.kube, 'AwsSolutions-L1', NODE24_RUNTIME);
     // Its Kubernetes identity: the group bbb-generation-guard and no access policy (the RBAC of assets/k8s/rbac.json decides).
     const access = new eks.CfnAccessEntry(this, 'KubeAccess', { clusterName: cluster.clusterName, principalArn: kubeRole.roleArn, type: 'STANDARD', kubernetesGroups: [KUBE_GROUPS.guard] });
     // Its first call is authorized: the function waits for its role policy and its access entry.

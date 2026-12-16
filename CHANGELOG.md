@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [8.0.3] - 2026-12-16
+
+A dependency update of the CDK app (`cdk/package.json`, `cdk/package-lock.json`) for the seven Dependabot alerts of the
+public copy. The synthesized templates are the same as in 8.0.2, apart from the CDK version in the `CDKMetadata`
+resource. The Terraform form, the Lambda functions, the host files and the lock files of `automation/` and
+`acceptance/` (which hold none of these packages) did not change.
+
+### Security
+- cross-spawn 7.0.6 to 7.1.2 (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f; development, through jest).
+- glob 13.0.7 and 10.5.0 to 14.0.9 (GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c; development, through jest and ts-jest).
+  jest 30.5.2, the newest, still asks for glob ^13, so an `overrides` entry in `cdk/package.json` sets glob 14.0.9.
+- minimatch 10.2.6 and 9.0.9 to 11.0.13 (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; development), by the same
+  `overrides` entry. Remove both entries once jest asks for glob 14 or later itself.
+- aws-cdk-lib 2.276.0 to 2.279.0: its bundled minimatch moves from 10.2.6 to 11.0.12 (the same two advisories, and
+  GHSA-3924-r96c-gp9w of minimatch 11.0.6 to 11.0.9, bundled in aws-cdk-lib 2.278.0). With it come
+  @aws-cdk/asset-awscli-v1 2.2.298 and @aws-cdk/cloud-assembly-schema 55.7.0, which aws-cdk-lib 2.279.0 asks for.
+
+### Changed
+- cdk-nag: aws-cdk-lib 2.278.0 and later know the Lambda runtime nodejs26.x, so the rule AwsSolutions-L1 reports
+  every function on nodejs24.x. Each function acknowledges the rule with its reason: the automation code is built and
+  tested for Node.js 24, and Lambda supports nodejs24.x until 2028-04-30. The move to nodejs26.x is a change of its own.
+
 ## [8.0.2] - 2026-12-15
 
 A publication-only release. Nothing in the CDK app, the Terraform form, the Lambda functions or the host files changed.

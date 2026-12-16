@@ -10,7 +10,7 @@ import * as scheduler from 'aws-cdk-lib/aws-scheduler';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subscriptions from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Construct } from 'constructs';
-import { checkovSkip, nagAcknowledge } from './checks';
+import { checkovSkip, nagAcknowledge, NODE24_RUNTIME } from './checks';
 import { Config, PROJECT_TAG, recordingHoldMin, recordingOffHost } from './config';
 import { DataStack } from './data-stack';
 import { automationBuild } from './deploy-helpers';
@@ -90,6 +90,7 @@ export class EksScalerStack extends Stack {
       checkEnvironment(handler, extra.environment ?? {}, environments[handler]);
       (f.node.defaultChild as lambda.CfnFunction).addOverride('DependsOn', [this.getLogicalId(role.node.findChild('DefaultPolicy').node.defaultChild as CfnResource)]);
       checkovSkip(f, 'CKV_AWS_173', 'The environment holds names, ARNs, the cluster endpoint, its public CA certificate and configuration values, no secret; the scaler reads both secrets from Secrets Manager at each run.');
+      nagAcknowledge(f, 'AwsSolutions-L1', NODE24_RUNTIME);
       return { f, role };
     };
     const inVpc = (p: { role: iam.Role; f: lambda.Function }, what: string) => {

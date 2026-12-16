@@ -12,7 +12,7 @@ import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subscriptions from 'aws-cdk-lib/aws-sns-subscriptions';
 import { Construct } from 'constructs';
 import { TERMINATION_HOOK, WARM_UP_HOOK } from './bbb-slot-generation';
-import { checkovSkip, nagAcknowledge } from './checks';
+import { checkovSkip, nagAcknowledge, NODE24_RUNTIME } from './checks';
 import { ClusterStack } from './cluster-stack';
 import { Config, PROJECT_TAG, recordingHoldMin, recordingOffHost, recordingServices } from './config';
 import { DataStack } from './data-stack';
@@ -137,6 +137,7 @@ export class ScalerStack extends Stack {
       // As in deploy-helpers.ts: depend only on the role's policy (cfn-lint W3005 on the role, already referenced).
       (f.node.defaultChild as lambda.CfnFunction).addOverride('DependsOn', [this.getLogicalId(role.node.findChild('DefaultPolicy').node.defaultChild as CfnResource)]);
       checkovSkip(f, 'CKV_AWS_173', 'The environment holds names, ARNs and configuration values, no secret; the scaler reads both secrets from Secrets Manager at each run.');
+      nagAcknowledge(f, 'AwsSolutions-L1', NODE24_RUNTIME);
       return { f, role };
     };
 
